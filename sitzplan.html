@@ -101,7 +101,7 @@ table.matrix td.off { background: rgba(0, 0, 0, .25); }
 table.matrix th.vorne { color: var(--amber); }
 table.matrix td.flag { background: rgba(255, 176, 32, .05); font-weight: 700; font-size: 14px; }
 table.matrix td.flag.vorne, table.matrix td.flag.hinten { color: var(--amber); background: rgba(255, 176, 32, .16); }
-table.matrix td.flag.fenster { color: var(--green); background: var(--gruen-bg); }
+table.matrix td.flag.fenster, table.matrix td.flag.einzel { color: var(--green); background: var(--gruen-bg); }
 table.matrix td.flag.keinFenster { color: var(--red); background: var(--rot-bg); }
 table.matrix tr > td.flag + td:not(.flag) { border-left: 2px solid var(--line2); }
 .legend { line-height: 2; }
@@ -131,6 +131,7 @@ table.matrix tr > td.flag + td:not(.flag) { border-left: 2px solid var(--line2);
 .tbl.rev { flex-direction: row-reverse; }
 .tbl.rot90.rev { flex-direction: column-reverse; }
 .room.edit .tbl, .room.edit .fix { cursor: grab; touch-action: none; }
+button.dim { opacity: .5; }
 .room.edit .tbl.sel { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(255, 176, 32, .3), 0 0 16px rgba(255, 176, 32, .25); }
 .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 4px; border: 1px dashed rgba(255, 225, 190, .28); display: flex; align-items: center; justify-content: center; }
 .seat.rot { outline: 2.5px solid var(--red); outline-offset: -1px; box-shadow: 0 0 12px rgba(244, 63, 94, .45); }
@@ -401,6 +402,14 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     'hinten': 'back',
     'leer (vorderes oder hinteres Drittel).': 'empty (front or back third).',
     'Spalte „Fenster“:': 'Column “Window”:',
+    'Einzeltisch': 'Single desk',
+    'Spalte „Einzeltisch“:': 'Column “Single desk”:',
+    'sitzt allein an einem Einzeltisch': 'sits alone at a single desk',
+    'allein an einem Einzeltisch': 'alone at a single desk',
+    '{a} sitzt nicht allein an einem Einzeltisch.': '{a} is not sitting alone at a single desk.',
+    '{m} sollen an einen Einzeltisch, im Raum stehen aber nur {n}. Bitte in Schritt 3 Einzeltische aufstellen.': '{m} should sit at a single desk, but the room has only {n}. Please add single desks in step 3.',
+    'Wer an einen Einzeltisch soll, sitzt dort allein.': 'The student who needs a single desk sits there alone.',
+    'Alle {n} mit „Einzeltisch“ sitzen allein an einem Einzeltisch.': 'All {n} with “Single desk” sit alone at a single desk.',
     'am Fenster': 'by the window',
     'nicht am Fenster': 'not by the window',
     'leer.': 'empty.',
@@ -435,10 +444,13 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     'oben': 'top',
     'unten': 'bottom',
     'Hellblaue Plätze gelten als „am Fenster“.': 'Light blue seats count as “by the window”.',
-    'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch antippen, um ihn zu drehen oder zu löschen. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
-      'Move desks, board, teacher’s desk and door with your finger; tap the door to rotate it. Tap a desk to rotate or delete it. Blue lines show who counts as “next to each other”. Opposite does not count.',
-    'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür antippen zum Drehen. Tisch antippen, um ihn zu drehen oder zu löschen, oder mit Rechtsklick direkt drehen. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
-      'Move desks, board, teacher’s desk and door with the mouse; click the door to rotate it. Click a desk to rotate or delete it, or right-click it to rotate it directly. Blue lines show who counts as “next to each other”. Opposite does not count.',
+    'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch doppelt antippen dreht ihn; einmal antippen und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
+      'Move desks, board, teacher’s desk and door with your finger; tap the door to rotate it. Double-tap a desk to rotate it; or tap it once and choose “Rotate” or “Delete”. Blue lines show who counts as “next to each other”. Opposite does not count.',
+    'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Doppelklick oder Rechtsklick auf einen Tisch dreht ihn; einmal anklicken und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
+      'Move desks, board, teacher’s desk and door with the mouse; click the door to rotate it. Double-click or right-click a desk to rotate it; or click it once and choose “Rotate” or “Delete”. Blue lines show who counts as “next to each other”. Opposite does not count.',
+    'Ausgewählten Tisch drehen': 'Rotate the selected desk',
+    'Ausgewählten Tisch löschen': 'Delete the selected desk',
+    'Bitte zuerst einen Tisch antippen.': 'Please tap a desk first.',
     'Noch keine Tische. Wähle oben eine Vorlage.': 'No desks yet. Choose a template above.',
     '{n} Plätze': '{n} seats',
     'Laden': 'Load',
@@ -1047,7 +1059,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   if (typeof require !== 'undefined' && !SP.i18n) require('./i18n.js');
   var T = function (k, v) { return SP.i18n.t(k, v); };
 
-  var W = { nicht: 1000, vorne: 100, hinten: 100, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
+  var W = { nicht: 1000, vorne: 100, hinten: 100, einzel: 80, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
 
   function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
 
@@ -1055,10 +1067,18 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   function prepare(state) {
     var seats = SP.room.seatsOf(state.tables);
     var byId = {};
+    // Für „Einzeltisch“: Platz an einem Tisch für eine Person? Welche Plätze grenzen direkt an?
+    var single = {}, nbr = {}, singleCount = 0;
+    (state.tables || []).forEach(function (t) { if (t.n === 1) singleCount++; });
+    seats.forEach(function (s) { nbr[s.id] = []; });
+    (state.tables || []).forEach(function (t) { if (t.n === 1) single[t.id + ':0'] = true; });
+    var pairs = SP.room.neighborPairs(seats);
+    pairs.forEach(function (p) { nbr[p[0]].push(p[1]); nbr[p[1]].push(p[0]); });
     (state.students || []).forEach(function (s) { byId[s.id] = s; });
     return {
       seats: seats,
-      pairs: SP.room.neighborPairs(seats),
+      pairs: pairs,
+      single: single, nbr: nbr, singleCount: singleCount,
       front: SP.room.frontInfo(seats, state.board),
       win: SP.room.windowInfo(seats, state.window),
       byId: byId,
@@ -1128,11 +1148,23 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 
     var vorneTotal = 0, vorneOk = 0, unseated = [], unknown = 0;
     var hintenTotal = 0, hintenOk = 0, fensterTotal = 0, fensterOk = 0, fensterWunsch = 0;
+    var einzelTotal = 0, einzelOk = 0;
     prep.students.forEach(function (s) {
       var seat = seatOf[s.id];
       if (!s.g) unknown++;
       if (!seat) { unseated.push(s.id); cost += W.nicht; return; }
       cost += W.abstand * prep.front.dist[seat];
+      // Einzeltisch: an einem Tisch für eine Person und niemand direkt daneben.
+      if (s.einzel) {
+        einzelTotal++;
+        var amEinzel = !!prep.single[seat];
+        var daneben = prep.nbr[seat].some(function (o) { return assign[o] != null && prep.byId[assign[o]]; });
+        if (amEinzel && !daneben) einzelOk++;
+        else {
+          cost += amEinzel || !daneben ? W.einzel / 2 : W.einzel;
+          if (withText) hints.push({ level: 'orange', text: T('{a} sitzt nicht allein an einem Einzeltisch.', { a: nm(s.id) }), seats: [seat] });
+        }
+      }
       if (s.fenster || s.keinFenster) {
         fensterWunsch++;
         if (prep.win.side) {
@@ -1169,6 +1201,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       if (nichtTotal && !nichtBad) hints.push({ level: 'gruen', text: nichtTotal === 1 ? T('Die „nicht nebeneinander“-Regel ist eingehalten.') : T('Alle {n} „nicht nebeneinander“-Regeln eingehalten.', { n: nichtTotal }), seats: [] });
       if (vorneTotal && vorneOk === vorneTotal) hints.push({ level: 'gruen', text: vorneTotal === 1 ? T('Wer vorne sitzen soll, sitzt vorne.') : T('Alle {n} mit „vorne“ sitzen vorne.', { n: vorneTotal }), seats: [] });
       if (hintenTotal && hintenOk === hintenTotal) hints.push({ level: 'gruen', text: hintenTotal === 1 ? T('Wer hinten sitzen soll, sitzt hinten.') : T('Alle {n} mit „hinten“ sitzen hinten.', { n: hintenTotal }), seats: [] });
+      if (einzelTotal > prep.singleCount) hints.push({ level: 'orange', text: T('{m} sollen an einen Einzeltisch, im Raum stehen aber nur {n}. Bitte in Schritt 3 Einzeltische aufstellen.', { m: einzelTotal, n: prep.singleCount }), seats: [] });
+      if (einzelTotal && einzelOk === einzelTotal) hints.push({ level: 'gruen', text: einzelTotal === 1 ? T('Wer an einen Einzeltisch soll, sitzt dort allein.') : T('Alle {n} mit „Einzeltisch“ sitzen allein an einem Einzeltisch.', { n: einzelTotal }), seats: [] });
       if (fensterWunsch && !prep.win.side) hints.push({ level: 'orange', text: T('Für die Fenster-Regeln ist noch keine Fensterfront festgelegt. Bitte in Schritt 3 wählen.'), seats: [] });
       if (fensterTotal && fensterOk === fensterTotal) hints.push({ level: 'gruen', text: T('Alle Fenster-Regeln eingehalten.'), seats: [] });
       if (gernTotal && gernOk) hints.push({ level: 'gruen', text: T('{n} von {m} Wünschen erfüllt.', { n: gernOk, m: gernTotal }), seats: [] });
@@ -1479,13 +1513,14 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Paare:</b> Ein Klick auf ein Feld der Tabelle wechselt zwischen <span class="hbox nicht">✕</span> nicht nebeneinander, <span class="hbox gern">♥</span> gern nebeneinander und leer.</li>',
     '<li><b>Spalte „vorne / hinten“:</b> Ein Klick wechselt zwischen <span class="hbox vh">V</span> vorne, <span class="hbox vh">H</span> hinten und leer. Vorne heißt vorderes Drittel der Plätze, hinten das hintere Drittel.</li>',
     '<li><b>Spalte „Fenster“:</b> Ein Klick wechselt zwischen <span class="hbox ja">✓</span> am Fenster, <span class="hbox nein">✗</span> nicht am Fenster und leer. Dafür muss in Schritt 3 eine Fensterfront gewählt sein.</li>',
+    '<li><b>Spalte „Einzeltisch“:</b> Ein Klick setzt <span class="hbox ja">✓</span>, noch ein Klick macht das Feld wieder leer. Mit ✓ soll die Person allein an einem Einzeltisch sitzen, ohne direkten Nachbarn. Dafür müssen in Schritt 3 genug Einzeltische stehen (am besten mit etwas Abstand, denn aneinandergeschobene Einzeltische zählen als „nebeneinander“). Der Vorschlag zeigt einen Hinweis, wenn das nicht klappt.</li>',
     '<li>Mit der Tastatur: Feld anwählen und Enter oder Leertaste drücken.</li></ul>',
 
     '<h3>3 · Raum</h3><ul>',
     '<li><b>Vorlagen:</b> Reihen, U-Form oder Gruppentische, passend zur Schülerzahl. Das Pult steht dabei vor der Tafel. Die Vorlage ersetzt die Tische sofort, ohne Rückfrage.</li>',
     '<li><b>Tischart:</b> Schalter „Zweiertische“ oder „Einzeltische“. „Einzeltische“ ersetzt jeden Zweiertisch im Raum durch zwei Einzeltische an derselben Stelle; „Zweiertische“ fügt je zwei Einzeltische, die direkt nebeneinander stehen, wieder zu einem Zweiertisch zusammen. Wer schon auf den Plätzen sitzt, bleibt sitzen. Die Vorlagen werden danach ebenfalls mit dieser Tischart gebaut (bei Einzeltischen stehen in „Reihen“ alle mit Abstand). Mit „Rückgängig“ zurückholbar.</li>',
     '<li><b>Rückgängig:</b> „↶ Rückgängig“ (oder Strg+Z bzw. Cmd+Z) nimmt die letzte Änderung am Raum zurück: Vorlage, Tisch verschoben, gedreht, hinzugefügt oder gelöscht, Tafel, Pult, Tür, Fensterfront oder ein geladener Raum. Bis zu 50 Schritte, solange die Seite offen ist.</li>',
-    '<li>Tische, Tafel und Pult mit Maus oder Finger verschieben. Einen Tisch antippen, dann „Drehen“ oder „Löschen“. Schneller: <b>Rechtsklick auf einen Tisch dreht ihn</b> (auch die Tür). „+ Zweiertisch“ und „+ Einzeltisch“ fügen Tische hinzu. Die Stühle werden automatisch auf die Seite weg von der Tafel gezeichnet.</li>',
+    '<li>Tische, Tafel und Pult mit Maus oder Finger verschieben. Einen Tisch antippen, dann „Drehen“ oder „Löschen“. Schneller: <b>Doppelklick (am Handy: doppelt antippen) oder Rechtsklick auf einen Tisch dreht ihn</b>. Die Tür dreht sich schon mit einem Klick. „+ Zweiertisch“ und „+ Einzeltisch“ fügen Tische hinzu. Die Stühle werden automatisch auf die Seite weg von der Tafel gezeichnet.</li>',
     '<li><b>Tür:</b> „+ Tür“ setzt eine Tür oben rechts ein. Sie lässt sich verschieben; antippen dreht sie um 90°. Die Tür dient nur der Orientierung und hat keinen Einfluss auf die Verteilung. „Tür entfernen“ nimmt sie wieder heraus.</li>',
     '<li>Die blauen Linien zeigen, wer als „nebeneinander“ gilt, auch über zusammengeschobene Tische hinweg. Gegenüber zählt nicht.</li>',
     '<li><b>Tischgruppe verschieben:</b> Stoßen zwei Tische aneinander, sitzt in der Mitte ihrer Verbindungslinie ein runder Griff. Ihn ziehen verschiebt alle zusammenhängenden Tische auf einmal.</li>',
@@ -1524,7 +1559,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 
     '<h3>Sprache, Handy und Tablet</h3><ul>',
     '<li>Der Knopf <b>„EN“</b> oben schaltet die Oberfläche auf Englisch, <b>„DE“</b> zurück auf Deutsch. Die Wahl wird im Browser gemerkt.</li>',
-    '<li>Auf Handy und Tablet passt sich die Ansicht an: Der Raum wird kleiner gezeichnet, die Schrittleiste lässt sich seitlich wischen. Im Vorschlag bleibt der Raum lesbar groß und lässt sich seitlich verschieben. Beim Ziehen eines Namens an den Bildschirmrand scrollt die Seite mit. Ohne Maus gibt es keinen Rechtsklick: Tisch antippen und „Drehen“ wählen.</li></ul>',
+    '<li>Auf Handy und Tablet passt sich die Ansicht an: Der Raum wird kleiner gezeichnet, die Schrittleiste lässt sich seitlich wischen. Im Vorschlag bleibt der Raum lesbar groß und lässt sich seitlich verschieben. Beim Ziehen eines Namens an den Bildschirmrand scrollt die Seite mit. Ohne Maus gibt es keinen Rechtsklick: Tisch doppelt antippen oder antippen und „Drehen“ wählen.</li></ul>',
 
     '<h3>Datenschutz</h3><ul>',
     '<li>Das Programm ist eine einzige Datei und läuft ohne Server. Schülernamen verlassen das Gerät nur in Dateien, die du selbst speicherst und weitergibst.</li>',
@@ -1555,13 +1590,14 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Pairs:</b> clicking a cell of the table switches between <span class="hbox nicht">✕</span> not next to each other, <span class="hbox gern">♥</span> like to sit together, and empty.</li>',
     '<li><b>Column “front / back”:</b> a click switches between <span class="hbox vh">F</span> front, <span class="hbox vh">B</span> back and empty. Front means the front third of the seats, back the rear third.</li>',
     '<li><b>Column “Window”:</b> a click switches between <span class="hbox ja">✓</span> by the window, <span class="hbox nein">✗</span> not by the window, and empty. A window side must be chosen in step 3 for this.</li>',
+    '<li><b>Column “Single desk”:</b> one click sets <span class="hbox ja">✓</span>, another click clears it. With ✓ the student should sit alone at a single desk, with no direct neighbour. There must be enough single desks in step 3 (preferably with a gap, because single desks pushed together count as “next to each other”). The suggestion shows a hint if it does not work out.</li>',
     '<li>With the keyboard: select a cell and press Enter or Space.</li></ul>',
 
     '<h3>3 · Room</h3><ul>',
     '<li><b>Templates:</b> rows, U-shape or group tables, matching the number of students. The teacher’s desk is placed in front of the board. The template replaces the desks immediately, without asking.</li>',
     '<li><b>Desk type:</b> switch “Double desks” or “Single desks”. “Single desks” replaces every double desk in the room with two single desks in the same spot; “Double desks” joins any two single desks standing directly side by side back into a double desk. Students already seated keep their seats. The templates are then built with this desk type too (with single desks, “Rows” places everyone with a gap). “Undo” brings back the previous state.</li>',
     '<li><b>Undo:</b> “↶ Undo” (or Ctrl+Z / Cmd+Z) reverts the last change to the room: template, desk moved, rotated, added or deleted, board, teacher’s desk, door, window side or a loaded room. Up to 50 steps while the page is open.</li>',
-    '<li>Move desks, board and teacher’s desk with mouse or finger. Click a desk, then “Rotate” or “Delete”. Faster: <b>right-clicking a desk rotates it</b> (the door too). “+ Double desk” and “+ Single desk” add desks. Chairs are drawn automatically on the side facing away from the board.</li>',
+    '<li>Move desks, board and teacher’s desk with mouse or finger. Click a desk, then “Rotate” or “Delete”. Faster: <b>double-click (on a phone: double-tap) or right-click a desk to rotate it</b>. The door rotates with a single click. “+ Double desk” and “+ Single desk” add desks. Chairs are drawn automatically on the side facing away from the board.</li>',
     '<li><b>Door:</b> “+ Door” adds a door at the top right. It can be moved; clicking it rotates it by 90°. The door is only for orientation and has no effect on the seating. “Remove door” takes it out again.</li>',
     '<li>The blue lines show who counts as “next to each other”, also across desks pushed together. Opposite does not count.</li>',
     '<li><b>Move a desk group:</b> where two desks touch, a round handle sits in the middle of their connecting line. Dragging it moves all connected desks at once.</li>',
@@ -1600,7 +1636,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 
     '<h3>Language, phone and tablet</h3><ul>',
     '<li>The <b>“DE”</b> button at the top switches the interface to German, <b>“EN”</b> back to English. The choice is remembered in the browser.</li>',
-    '<li>On phones and tablets the layout adapts: the room is drawn smaller and the step bar can be swiped sideways. In the seating step the room stays large enough to read and can be scrolled sideways. When you drag a name to the edge of the screen, the page scrolls along. Without a mouse there is no right-click: tap a desk and choose “Rotate”.</li></ul>',
+    '<li>On phones and tablets the layout adapts: the room is drawn smaller and the step bar can be swiped sideways. In the seating step the room stays large enough to read and can be scrolled sideways. When you drag a name to the edge of the screen, the page scrolls along. Without a mouse there is no right-click: double-tap a desk, or tap it and choose “Rotate”.</li></ul>',
 
     '<h3>Privacy</h3><ul>',
     '<li>The app is a single file and runs without a server. Student names only leave the device in files you save and share yourself.</li>',
@@ -1701,7 +1737,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       ids[s.id] = true;
       st.students.push({
         id: String(s.id), vorname: s.vorname.slice(0, 60), nachname: String(s.nachname || '').slice(0, 60),
-        g: s.g === 'm' || s.g === 'w' ? s.g : null, p: num(s.p, 0), manual: !!s.manual, vorne: !!s.vorne, hinten: !!s.hinten && !s.vorne, fenster: !!s.fenster, keinFenster: !!s.keinFenster && !s.fenster
+        g: s.g === 'm' || s.g === 'w' ? s.g : null, p: num(s.p, 0), manual: !!s.manual, vorne: !!s.vorne, hinten: !!s.hinten && !s.vorne, fenster: !!s.fenster, keinFenster: !!s.keinFenster && !s.fenster, einzel: !!s.einzel
       });
     });
     st.nextId = Math.max(num(raw.nextId, 1), st.students.length + 1);
@@ -2049,11 +2085,11 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     if (S.students.length < 2) return '<div class="card"><h2>' + T('Regeln ankreuzen') + '</h2><p class="muted">' + T('Bitte zuerst in Schritt 1 mindestens zwei Namen übernehmen.') + '</p></div>';
     var names = SP.names.displayNames(S.students);
     var head = '<tr><th class="corner"></th>' +
-      '<th class="vorne"><span>' + T('vorne / hinten') + '</span></th><th class="vorne"><span>' + T('Fenster') + '</span></th>' +
+      '<th class="vorne"><span>' + T('vorne / hinten') + '</span></th><th class="vorne"><span>' + T('Fenster') + '</span></th><th class="vorne"><span>' + T('Einzeltisch') + '</span></th>' +
       S.students.map(function (s) { return '<th><span>' + esc(names[s.id]) + '</span></th>'; }).join('') + '</tr>';
     var body = S.students.map(function (a, i) {
       return '<tr><th>' + esc(names[a.id]) + '</th>' +
-        flagCell(a, 'reihe', names) + flagCell(a, 'fenster', names) +
+        flagCell(a, 'reihe', names) + flagCell(a, 'fenster', names) + flagCell(a, 'einzel', names) +
         S.students.map(function (b, j) {
           if (j <= i) return '<td class="off"></td>';
           var v = S.pairs[SP.rules.pairKey(a.id, b.id)] || '';
@@ -2070,24 +2106,27 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       radio('egal', T('egal')) + radio('gemischt', T('immer gemischt')) + radio('gleich', T('immer gleich')) + '</div>' +
       '<p class="muted legend">' + T('Paare: Feld anklicken für') + ' <span class="box nicht">✕</span>' + T('nicht nebeneinander') + ', ' + T('nochmal für') + ' <span class="box gern">♥</span>' + T('gern nebeneinander') + ', ' + T('nochmal für leer.') + '<br>' +
       T('Spalte „vorne / hinten“: Klick wechselt') + ' <span class="box flagbox">' + T('V') + '</span>' + T('vorne') + ', <span class="box flagbox">' + T('H') + '</span>' + T('hinten') + ', ' + T('leer (vorderes oder hinteres Drittel).') + ' ' +
-      T('Spalte „Fenster“:') + ' <span class="box ja">✓</span>' + T('am Fenster') + ', <span class="box nein">✗</span>' + T('nicht am Fenster') + ', ' + T('leer.') +
+      T('Spalte „Fenster“:') + ' <span class="box ja">✓</span>' + T('am Fenster') + ', <span class="box nein">✗</span>' + T('nicht am Fenster') + ', ' + T('leer.') + ' ' +
+      T('Spalte „Einzeltisch“:') + ' <span class="box ja">✓</span>' + T('sitzt allein an einem Einzeltisch') + ', ' + T('leer.') +
       (S.window ? '' : ' <span class="warn">' + T('Die Fensterfront wird in Schritt 3 festgelegt.') + '</span>') + '</p>' +
       '<div class="matrix-wrap"><table class="matrix"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
   }
 
   var FLAG_STATES = {
     reihe: [['', null], ['vorne', 'V'], ['hinten', 'H']],
-    fenster: [['', null], ['fenster', '✓'], ['keinFenster', '✗']]
+    fenster: [['', null], ['fenster', '✓'], ['keinFenster', '✗']],
+    einzel: [['', null], ['einzel', '✓']]
   };
-  var FLAG_TEXT = { '': 'keine Vorgabe', vorne: 'sitzt vorne', hinten: 'sitzt hinten', fenster: 'am Fenster', keinFenster: 'nicht am Fenster' };
+  var FLAG_TEXT = { '': 'keine Vorgabe', vorne: 'sitzt vorne', hinten: 'sitzt hinten', fenster: 'am Fenster', keinFenster: 'nicht am Fenster', einzel: 'allein an einem Einzeltisch' };
   function flagNow(s, col) {
+    if (col === 'einzel') return s.einzel ? 'einzel' : '';
     return col === 'reihe' ? (s.vorne ? 'vorne' : s.hinten ? 'hinten' : '') : (s.fenster ? 'fenster' : s.keinFenster ? 'keinFenster' : '');
   }
   function flagCell(s, col, names) {
     var now = flagNow(s, col);
     var sym = FLAG_STATES[col].filter(function (x) { return x[0] === now; })[0][1] || '';
     if (sym === 'V' || sym === 'H') sym = T(sym);
-    var label = names[s.id] + ', ' + T(col === 'reihe' ? 'vorne oder hinten' : 'Fenster') + ': ' + T(FLAG_TEXT[now]);
+    var label = names[s.id] + ', ' + T(col === 'reihe' ? 'vorne oder hinten' : col === 'einzel' ? 'Einzeltisch' : 'Fenster') + ': ' + T(FLAG_TEXT[now]);
     return '<td class="flag ' + (now || 'leer') + '" tabindex="0" role="button" data-col="' + col + '" data-id="' + esc(s.id) + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + sym + '</td>';
   }
   function cycleFlag(td) {
@@ -2236,8 +2275,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       '<span class="muted" style="margin-left:10px">' + T('Tisch:') + '</span>' +
       '<button type="button" data-add="2">' + T('+ Zweiertisch') + '</button><button type="button" data-add="1">' + T('+ Einzeltisch') + '</button>' +
       (S.door ? '<button type="button" id="btn-door-del">' + T('Tür entfernen') + '</button>' : '<button type="button" id="btn-door-add">' + T('+ Tür') + '</button>') +
-      '<button type="button" id="btn-rot"' + (ui.sel ? '' : ' style="visibility:hidden"') + '>' + T('Drehen') + '</button>' +
-      '<button type="button" id="btn-del"' + (ui.sel ? '' : ' style="visibility:hidden"') + '>' + T('Löschen') + '</button>' +
+      '<button type="button" id="btn-rot" class="' + (ui.sel ? '' : 'dim') + '" title="' + esc(T('Ausgewählten Tisch drehen')) + '">⟳ ' + T('Drehen') + '</button>' +
+      '<button type="button" id="btn-del" class="' + (ui.sel ? '' : 'dim') + '" title="' + esc(T('Ausgewählten Tisch löschen')) + '">' + T('Löschen') + '</button>' +
       '<span class="grow"></span><span>' + info + '</span>' +
       '<button type="button" id="btn-undo"' + (undoStack.length ? '' : ' disabled') + ' title="' + esc(T('Letzte Änderung am Raum rückgängig machen (Strg+Z)')) + '">↶ ' + T('Rückgängig') + '</button></div>' +
       '<div class="row" style="margin-bottom:10px"><span class="muted">' + T('Tischart:') + '</span><span class="seg">' +
@@ -2251,8 +2290,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
         return '<button type="button" data-win="' + w[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + T(w[1]) + '</button>';
       }).join('') + '</span>' +
       (S.window ? '<span class="muted">' + T('Hellblaue Plätze gelten als „am Fenster“.') + '</span>' : '') + '</div>' +
-      '<p class="muted">' + T(TOUCH ? 'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch antippen, um ihn zu drehen oder zu löschen. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.'
-        : 'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür antippen zum Drehen. Tisch antippen, um ihn zu drehen oder zu löschen, oder mit Rechtsklick direkt drehen. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.') + '</p>' +
+      '<p class="muted">' + T(TOUCH ? 'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch doppelt antippen dreht ihn; einmal antippen und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.'
+        : 'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Doppelklick oder Rechtsklick auf einen Tisch dreht ihn; einmal anklicken und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.') + '</p>' +
       (S.tables.length ? '' : '<p class="warn">' + T('Noch keine Tische. Wähle oben eine Vorlage.') + '</p>') +
       '<div class="room-wrap">' + roomHtml('edit', (curCell = fitCell('edit')), false) + '</div>' + roomsHtml() + '</div>';
   }
@@ -2544,6 +2583,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       return changed();
     }
     if (t.id === 'btn-door-del') { S.door = null; return changed(); }
+    if ((t.id === 'btn-rot' || t.id === 'btn-del') && !ui.sel) return toast(T('Bitte zuerst einen Tisch antippen.'));
     if (t.id === 'btn-rot' && ui.sel) return rotateTable(ui.sel);
     if (t.id === 'btn-undo') return undoRoom();
     if (t.id === 'btn-del' && ui.sel) {
@@ -2910,8 +2950,16 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       if (overlaps(S.tables)) { t.x = ox; t.y = oy; toast(T('Dort steht schon ein Tisch.')); }
     }
     ui.sel = t.id;
+    // Doppelklick / doppelt antippen dreht den Tisch. (Das normale dblclick-Ereignis kommt nicht an,
+    // weil nach dem ersten Klick der Raum neu gezeichnet wird.)
+    if (!d.moved && !cancel) {
+      var now = Date.now();
+      if (lastTap.id === t.id && now - lastTap.t < 450) { lastTap = {}; render(); return rotateTable(t.id); }
+      lastTap = { id: t.id, t: now };
+    } else lastTap = {};
     changed();
   }
+  var lastTap = {};
   window.addEventListener('pointerup', function (e) { endDrag(e, false); });
   window.addEventListener('pointercancel', function (e) { endDrag(e, true); });
 
