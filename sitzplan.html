@@ -540,6 +540,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '{n} von {m} Wünschen erfüllt.': '{n} of {m} wishes fulfilled.',
     'Geschlechterregel überall eingehalten.': 'Gender rule met everywhere.',
     'Sitzen wieder nebeneinander wie in einem früheren Plan:': 'Sitting together again as in an earlier plan:',
+    '{a} sitzt zwischen zwei Jungen.': '{a} is sitting between two boys.',
+    '{a} sitzt zwischen zwei Mädchen.': '{a} is sitting between two girls.',
     '{n} Paare sitzen wieder nebeneinander wie in einem früheren Plan:': '{n} pairs are sitting together again as in an earlier plan:',
     'und {n} weitere': 'and {n} more',
     'Niemand sitzt wieder neben denselben Nachbarn wie in einem früheren Plan.': 'Nobody sits next to the same neighbours as in an earlier plan.',
@@ -1112,7 +1114,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   if (typeof require !== 'undefined' && !SP.i18n) require('./i18n.js');
   var T = function (k, v) { return SP.i18n.t(k, v); };
 
-  var W = { nicht: 1000, vorne: 100, hinten: 100, einzel: 80, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
+  var W = { nicht: 1000, vorne: 100, hinten: 100, einzel: 80, zwischen: 200, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
 
   function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
 
@@ -1183,6 +1185,25 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       }
     });
 
+    // Nie ein Mädchen zwischen zwei Jungen oder ein Junge zwischen zwei Mädchen (gilt bei „egal“ und „gleich“;
+    // bei „gemischt“ ist genau das gewollt). Zwischen = beide direkten Nachbarn haben das andere Geschlecht.
+    var zwischen = {};
+    if (prep.genderRule !== 'gemischt') {
+      Object.keys(seatOf).forEach(function (sid) {
+        var g = prep.byId[sid].g;
+        if (!g) return;
+        var other = 0;
+        prep.nbr[seatOf[sid]].forEach(function (o) {
+          var b = assign[o];
+          if (b != null && prep.byId[b] && prep.byId[b].g && prep.byId[b].g !== g) other++;
+        });
+        if (other < 2) return;
+        zwischen[sid] = true;
+        cost += W.zwischen; genderBad++;
+        if (withText) hints.push({ level: 'rot', text: g === 'w' ? T('{a} sitzt zwischen zwei Jungen.', { a: nm(sid) }) : T('{a} sitzt zwischen zwei Mädchen.', { a: nm(sid) }), seats: [seatOf[sid]] });
+      });
+    }
+
     // Regel „gleich“: Gleiches Geschlecht sitzt in Gruppen zu 2 bis 3 nebeneinander, danach darf eine
     // Gruppe des anderen Geschlechts folgen. Gruppe = über Nachbarplätze verbundene Personen gleichen Geschlechts.
     // Strafe: wer Nachbarn hat, aber keinen gleichen Geschlechts (Gruppe von 1), und jede Person über 3 in einer Gruppe.
@@ -1205,6 +1226,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       Object.keys(groups).forEach(function (r) {
         var g = groups[r];
         if (g.length === 1 && hasNbr[g[0]]) {
+          if (zwischen[g[0]]) return; // schon als „zwischen“ gemeldet
           cost += W.geschlecht; genderBad++;
           if (withText) hints.push({ level: 'orange', text: T('{a} sitzt ohne Nachbarn gleichen Geschlechts (Regel „gleich“: Gruppen zu 2–3).', { a: nm(g[0]) }), seats: [seatOf[g[0]]] });
         } else if (g.length > 3) {
@@ -1593,7 +1615,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li>„Beispielklasse laden“ füllt eine Probeklasse mit wählbarer Schülerzahl ein.</li></ul>',
 
     '<h3>2 · Regeln</h3><ul>',
-    '<li><b>Geschlechter nebeneinander:</b> egal, immer gemischt oder „gleich, in Gruppen zu 2–3“. Bei „gleich“ sitzen zwei bis drei Personen gleichen Geschlechts nebeneinander, danach darf eine Gruppe des anderen Geschlechts folgen. Der Vorschlag meldet, wenn jemand ohne Nachbarn gleichen Geschlechts sitzt oder mehr als drei gleichen Geschlechts am Stück sitzen.</li>',
+    '<li><b>Geschlechter nebeneinander:</b> egal, immer gemischt oder „gleich, in Gruppen zu 2–3“. Bei „gleich“ sitzen zwei bis drei Personen gleichen Geschlechts nebeneinander, danach darf eine Gruppe des anderen Geschlechts folgen. Der Vorschlag meldet, wenn jemand ohne Nachbarn gleichen Geschlechts sitzt oder mehr als drei gleichen Geschlechts am Stück sitzen. Außer bei „immer gemischt“ gilt immer: Nie sitzt ein Mädchen zwischen zwei Jungen oder ein Junge zwischen zwei Mädchen. Das hat beim Vorschlag hohen Vorrang; nur „nicht nebeneinander“ wiegt schwerer.</li>',
     '<li><b>Paare:</b> Ein Klick auf ein Feld der Tabelle wechselt zwischen <span class="hbox nicht">✕</span> nicht nebeneinander, <span class="hbox gern">♥</span> gern nebeneinander und leer.</li>',
     '<li><b>Spalte „vorne / hinten“:</b> Ein Klick wechselt zwischen <span class="hbox vh">V</span> vorne, <span class="hbox vh">H</span> hinten und leer. Vorne heißt vorderes Drittel der Plätze, hinten das hintere Drittel.</li>',
     '<li><b>Spalte „Fenster“:</b> Ein Klick wechselt zwischen <span class="hbox ja">✓</span> am Fenster, <span class="hbox nein">✗</span> nicht am Fenster und leer. Dafür muss in Schritt 3 eine Fensterfront gewählt sein.</li>',
@@ -1670,7 +1692,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li>“Load sample class” fills in a sample class with a number of students you choose.</li></ul>',
 
     '<h3>2 · Rules</h3><ul>',
-    '<li><b>Genders side by side:</b> any, always mixed, or “same, in groups of 2–3”. With “same”, two to three students of the same gender sit next to each other, then a group of the other gender may follow. The suggestion reports when someone has no neighbour of the same gender or when more than three of the same gender sit in a row.</li>',
+    '<li><b>Genders side by side:</b> any, always mixed, or “same, in groups of 2–3”. With “same”, two to three students of the same gender sit next to each other, then a group of the other gender may follow. The suggestion reports when someone has no neighbour of the same gender or when more than three of the same gender sit in a row. Except with “always mixed”, one rule always applies: a girl never sits between two boys and a boy never sits between two girls. The suggestion gives this high priority; only “not next to each other” weighs more.</li>',
     '<li><b>Pairs:</b> clicking a cell of the table switches between <span class="hbox nicht">✕</span> not next to each other, <span class="hbox gern">♥</span> like to sit together, and empty.</li>',
     '<li><b>Column “front / back”:</b> a click switches between <span class="hbox vh">F</span> front, <span class="hbox vh">B</span> back and empty. Front means the front third of the seats, back the rear third.</li>',
     '<li><b>Column “Window”:</b> a click switches between <span class="hbox ja">✓</span> by the window, <span class="hbox nein">✗</span> not by the window, and empty. A window side must be chosen in step 3 for this.</li>',
