@@ -413,6 +413,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     'leer (vorderes oder hinteres Drittel).': 'empty (front or back third).',
     'Spalte „Fenster“:': 'Column “Window”:',
     'Einzeltisch': 'Single desk',
+    '1 Einzeltisch für die Regel „Einzeltisch“ hinten im Raum ergänzt.': 'Added 1 single desk at the back of the room for the “Single desk” rule.',
+    '{n} Einzeltische für die Regel „Einzeltisch“ hinten im Raum ergänzt.': 'Added {n} single desks at the back of the room for the “Single desk” rule.',
     'Spalte „Einzeltisch“:': 'Column “Single desk”:',
     'sitzt allein an einem Einzeltisch': 'sits alone at a single desk',
     'allein an einem Einzeltisch': 'alone at a single desk',
@@ -956,9 +958,44 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   var idCounter = 0;
   function tid() { idCounter += 1; return 't' + Date.now().toString(36) + idCounter; }
 
-  // Vorlagen. n = Schülerzahl, size = 2 (Zweiertische, Standard) oder 1 (Einzeltische).
-  // Liefert {tables, board, desk}. Ein Zweiertisch wird bei size 1 durch zwei Einzeltische an derselben Stelle ersetzt.
-  function template(kind, n, size) {
+  // Einzeltische, die frei stehen (kein Platz direkt daneben). Nur dort sitzt jemand mit „Einzeltisch“ allein.
+  function loneSingles(tables) {
+    var seats = seatsOf(tables), busy = {};
+    neighborPairs(seats).forEach(function (p) { busy[p[0]] = busy[p[1]] = true; });
+    return (tables || []).filter(function (t) { return t.n === 1 && !busy[t.id + ':0']; });
+  }
+
+  // k frei stehende Einzeltische mit Abstand hinter alle vorhandenen Tische stellen. -> neue Tischliste
+  function addLoneSingles(tables, k) {
+    var out = (tables || []).slice();
+    if (!(k > 0)) return out;
+    var maxX = 0, maxY = 2;
+    out.forEach(function (t) {
+      maxX = Math.max(maxX, t.x + (horiz(t) ? t.n : 1));
+      maxY = Math.max(maxY, t.y + (horiz(t) ? 1 : t.n));
+    });
+    var perRow = Math.max(3, Math.floor((Math.max(maxX, 7) - 1) / 2) + 1);
+    for (var i = 0; i < k; i++)
+      out.push({ id: tid(), x: 1 + (i % perRow) * 2, y: maxY + 1 + Math.floor(i / perRow) * 2, rot: 0, n: 1 });
+    return out;
+  }
+
+  // Vorlagen. n = Schülerzahl, size = 2 (Zweiertische, Standard) oder 1 (Einzeltische),
+  // einzel = wie viele frei stehende Einzeltische es mindestens geben soll (Regel „Einzeltisch“).
+  // Fehlen welche, wird die Vorlage für entsprechend weniger Schüler gebaut und die Einzeltische kommen mit Abstand nach hinten.
+  function template(kind, n, size, einzel) {
+    n = Math.max(1, n || 24);
+    einzel = Math.min(Math.max(0, einzel || 0), n);
+    var base = build(kind, n, size);
+    var fehlt = einzel - loneSingles(base.tables).length;
+    if (fehlt <= 0) return base;
+    base = n - fehlt >= 1 ? build(kind, n - fehlt, size) : { tables: [], board: base.board, desk: base.desk };
+    fehlt = einzel - loneSingles(base.tables).length;
+    base.tables = addLoneSingles(base.tables, Math.max(0, fehlt));
+    return base;
+  }
+
+  function build(kind, n, size) {
     n = Math.max(1, n || 24);
     var single = size === 1;
     var tables = [];
@@ -1064,7 +1101,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     return { tables: out, assign: na };
   }
 
-  SP.room = { horiz: horiz, cleanRot: cleanRot, convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid };
+  SP.room = { loneSingles: loneSingles, addLoneSingles: addLoneSingles, horiz: horiz, cleanRot: cleanRot, convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid };
   if (typeof module !== 'undefined') module.exports = SP.room;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1560,7 +1597,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Paare:</b> Ein Klick auf ein Feld der Tabelle wechselt zwischen <span class="hbox nicht">✕</span> nicht nebeneinander, <span class="hbox gern">♥</span> gern nebeneinander und leer.</li>',
     '<li><b>Spalte „vorne / hinten“:</b> Ein Klick wechselt zwischen <span class="hbox vh">V</span> vorne, <span class="hbox vh">H</span> hinten und leer. Vorne heißt vorderes Drittel der Plätze, hinten das hintere Drittel.</li>',
     '<li><b>Spalte „Fenster“:</b> Ein Klick wechselt zwischen <span class="hbox ja">✓</span> am Fenster, <span class="hbox nein">✗</span> nicht am Fenster und leer. Dafür muss in Schritt 3 eine Fensterfront gewählt sein.</li>',
-    '<li><b>Spalte „Einzeltisch“:</b> Ein Klick setzt <span class="hbox ja">✓</span>, noch ein Klick macht das Feld wieder leer. Mit ✓ soll die Person allein an einem Einzeltisch sitzen, ohne direkten Nachbarn. Dafür müssen in Schritt 3 genug Einzeltische stehen (am besten mit etwas Abstand, denn aneinandergeschobene Einzeltische zählen als „nebeneinander“). Der Vorschlag zeigt einen Hinweis, wenn das nicht klappt.</li>',
+    '<li><b>Spalte „Einzeltisch“:</b> Ein Klick setzt <span class="hbox ja">✓</span>, noch ein Klick macht das Feld wieder leer. Mit ✓ soll die Person allein an einem Einzeltisch sitzen, ohne direkten Nachbarn. Dafür müssen in Schritt 3 genug Einzeltische stehen (am besten mit etwas Abstand, denn aneinandergeschobene Einzeltische zählen als „nebeneinander“). Fehlen frei stehende Einzeltische, stellt die App beim Öffnen von Schritt 3 oder 4 automatisch so viele hinten in den Raum, wie Personen ein ✓ haben; die Vorlagen bauen sie gleich mit ein. Sie können sie danach beliebig verschieben. Der Vorschlag zeigt einen Hinweis, wenn es trotzdem nicht klappt.</li>',
     '<li>Mit der Tastatur: Feld anwählen und Enter oder Leertaste drücken.</li></ul>',
 
     '<h3>3 · Raum</h3><ul>',
@@ -1637,7 +1674,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Pairs:</b> clicking a cell of the table switches between <span class="hbox nicht">✕</span> not next to each other, <span class="hbox gern">♥</span> like to sit together, and empty.</li>',
     '<li><b>Column “front / back”:</b> a click switches between <span class="hbox vh">F</span> front, <span class="hbox vh">B</span> back and empty. Front means the front third of the seats, back the rear third.</li>',
     '<li><b>Column “Window”:</b> a click switches between <span class="hbox ja">✓</span> by the window, <span class="hbox nein">✗</span> not by the window, and empty. A window side must be chosen in step 3 for this.</li>',
-    '<li><b>Column “Single desk”:</b> one click sets <span class="hbox ja">✓</span>, another click clears it. With ✓ the student should sit alone at a single desk, with no direct neighbour. There must be enough single desks in step 3 (preferably with a gap, because single desks pushed together count as “next to each other”). The suggestion shows a hint if it does not work out.</li>',
+    '<li><b>Column “Single desk”:</b> one click sets <span class="hbox ja">✓</span>, another click clears it. With ✓ the student should sit alone at a single desk, with no direct neighbour. There must be enough single desks in step 3 (preferably with a gap, because single desks pushed together count as “next to each other”). If free-standing single desks are missing, the app automatically places as many at the back of the room as students have a ✓ when you open step 3 or 4; the templates include them too. You can move them anywhere afterwards. The suggestion shows a hint if it still does not work out.</li>',
     '<li>With the keyboard: select a cell and press Enter or Space.</li></ul>',
 
     '<h3>3 · Room</h3><ul>',
@@ -2045,7 +2082,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     S.students = SP.names.mergeStudents(S.students, parsed, function () { return 's' + S.nextId++; });
     ui.draft = null;
     if (!S.tables.length && S.students.length) {
-      var tpl = SP.room.template('reihen', S.students.length, S.tableSize);
+      var tpl = SP.room.template('reihen', S.students.length, S.tableSize, einzelZahl());
       S.layout = 'reihen';
       S.tables = tpl.tables; S.board = tpl.board; S.desk = tpl.desk;
     }
@@ -2454,7 +2491,19 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     return ids;
   }
 
+  // Wie viele sollen allein an einem Einzeltisch sitzen?
+  function einzelZahl() { return S.students.filter(function (s) { return s.einzel; }).length; }
+
+  // Fehlen frei stehende Einzeltische für die Regel „Einzeltisch“, werden sie hinten im Raum ergänzt.
+  function ensureSingles(silent) {
+    var fehlt = einzelZahl() - SP.room.loneSingles(S.tables).length;
+    if (fehlt <= 0) return;
+    S.tables = SP.room.addLoneSingles(S.tables, fehlt);
+    if (!silent) toast(fehlt === 1 ? T('1 Einzeltisch für die Regel „Einzeltisch“ hinten im Raum ergänzt.') : T('{n} Einzeltische für die Regel „Einzeltisch“ hinten im Raum ergänzt.', { n: fehlt }));
+  }
+
   function distribute(silent) {
+    ensureSingles(false);
     var neu = SP.plans.avoidFrom(S.saved, S.tables, S.assign, studIds());
     var st = mitAvoid();
     st.avoid = neu;
@@ -2571,6 +2620,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     if (ta) ui.draft = ta.value === listText() ? null : ta.value;
     ui.step = +b.dataset.step;
     ui.sel = null;
+    // Raum und Vorschlag: für jede Person mit „Einzeltisch“ muss ein frei stehender Einzeltisch da sein.
+    if ((ui.step === 2 || ui.step === 3) && S.tables.length && einzelZahl() > SP.room.loneSingles(S.tables).length) { ensureSingles(false); save(); }
     if (ui.step === 3 && !Object.keys(S.assign).length && S.students.length) { if (distribute(true)) save(); }
     render();
   });
@@ -2621,7 +2672,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     if ((el = t.closest('td.flag'))) return cycleFlag(el);
     if ((el = t.closest('td.cell'))) return cycle(el);
     if ((el = t.closest('[data-tpl]'))) {
-      var tpl = SP.room.template(el.dataset.tpl, S.students.length || 24, S.tableSize);
+      var tpl = SP.room.template(el.dataset.tpl, S.students.length || 24, S.tableSize, einzelZahl());
       S.layout = el.dataset.tpl;
       S.tables = tpl.tables; S.board = tpl.board; S.desk = tpl.desk; S.assign = {}; ui.sel = null;
       return changed();
