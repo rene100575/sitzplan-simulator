@@ -117,7 +117,7 @@ table.matrix tr > td.flag + td:not(.flag) { border-left: 2px solid var(--line2);
 .room { position: relative; }
 .room svg { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
 .grip { position: absolute; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #0a1020; border: 2.5px solid var(--cyan); box-shadow: 0 0 10px rgba(34, 211, 238, .55); cursor: move; touch-action: none; }
-.grip::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--cyan); }
+.grip::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; background: var(--cyan); }
 .grip:hover { transform: scale(1.25); }
 .touch .grip { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
 .room.grouping svg, .room.grouping .grip { display: none; }
@@ -2207,8 +2207,12 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
           return '<line x1="' + pos[p[0]].x * cell + '" y1="' + pos[p[0]].y * cell + '" x2="' + pos[p[1]].x * cell + '" y2="' + pos[p[1]].y * cell + '" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
         }).join('') + '</svg>';
       // Griff in der Mitte jeder Verbindung zwischen zwei Tischen: zieht die ganze Tischgruppe.
+      // Der Griff darf höchstens 40 % einer Platzbreite groß sein: sonst verdeckt er auf dem Handy
+      // (kleine Zellen, großer Touch-Griff) die beiden Einzeltische, und man erwischt immer die ganze Gruppe.
+      var g = Math.round(Math.min(TOUCH ? 26 : 18, Math.max(10, cell * 0.4)));
+      var gs = ';width:' + g + 'px;height:' + g + 'px;margin:' + (-g / 2) + 'px 0 0 ' + (-g / 2) + 'px';
       lines += SP.room.tableLinks(S.tables).map(function (l) {
-        return '<span class="grip" data-grip="' + esc(l.a) + '" title="' + esc(T('Tischgruppe verschieben')) + '" style="left:' + px(mx(l.x, 0)) + ';top:' + px(my(l.y, 0)) + '"></span>';
+        return '<span class="grip" data-grip="' + esc(l.a) + '" title="' + esc(T('Tischgruppe verschieben')) + '" style="left:' + px(mx(l.x, 0)) + ';top:' + px(my(l.y, 0)) + gs + '"></span>';
       }).join('');
     }
     var chipfs = mode === 'plan' ? ';--chipfs:' + Math.max(10, Math.min(12.5, cell * 0.22)).toFixed(1) + 'px' : '';
