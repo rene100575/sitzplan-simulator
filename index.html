@@ -274,6 +274,13 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
+/* Leiste am ausgewählten Tisch: Drehen und Löschen */
+.tblbar { position: absolute; z-index: 5; display: flex; gap: 6px; padding: 4px; border-radius: 10px; background: #0f1830; border: 1px solid var(--amber); box-shadow: 0 4px 14px rgba(0, 0, 0, .5); white-space: nowrap; }
+.tblbar button { min-width: 34px; min-height: 30px; padding: 2px 8px; font-size: 16px; line-height: 1; }
+.touch .tblbar button { min-width: 44px; min-height: 40px; font-size: 18px; }
+.room.grouping .tblbar { display: none; }
+@media print { .tblbar { display: none; } }
+
 </style>
 </head>
 <body>
@@ -392,6 +399,9 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     'egal': 'any',
     'immer gemischt': 'always mixed',
     'immer gleich': 'always same',
+    'gleich, in Gruppen zu 2–3': 'same, in groups of 2–3',
+    '{a} sitzt ohne Nachbarn gleichen Geschlechts (Regel „gleich“: Gruppen zu 2–3).': '{a} has no neighbour of the same gender (rule “same”: groups of 2–3).',
+    '{n} Personen gleichen Geschlechts sitzen am Stück (Regel „gleich“: höchstens 3): {list}.': '{n} students of the same gender sit in a row (rule “same”: at most 3): {list}.',
     'Paare: Feld anklicken für': 'Pairs: click a cell for',
     'nochmal für': 'again for',
     'nochmal für leer.': 'again for empty.',
@@ -444,10 +454,10 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     'oben': 'top',
     'unten': 'bottom',
     'Hellblaue Plätze gelten als „am Fenster“.': 'Light blue seats count as “by the window”.',
-    'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch doppelt antippen dreht ihn; einmal antippen und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
-      'Move desks, board, teacher’s desk and door with your finger; tap the door to rotate it. Double-tap a desk to rotate it; or tap it once and choose “Rotate” or “Delete”. Blue lines show who counts as “next to each other”. Opposite does not count.',
-    'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Doppelklick oder Rechtsklick auf einen Tisch dreht ihn; einmal anklicken und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
-      'Move desks, board, teacher’s desk and door with the mouse; click the door to rotate it. Double-click or right-click a desk to rotate it; or click it once and choose “Rotate” or “Delete”. Blue lines show who counts as “next to each other”. Opposite does not count.',
+    'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Einen Tisch antippen: Am Tisch erscheinen ⟳ (90° im Uhrzeigersinn drehen) und 🗑 (löschen). Doppelt antippen dreht ihn auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
+      'Move desks, board, teacher’s desk and door with your finger; tap the door to rotate it. Tap a desk: ⟳ (rotate 90° clockwise) and 🗑 (delete) appear next to it. Double-tapping also rotates it. Blue lines show who counts as “next to each other”. Opposite does not count.',
+    'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Einen Tisch anklicken: Am Tisch erscheinen ⟳ (90° im Uhrzeigersinn drehen) und 🗑 (löschen). Doppelklick oder Rechtsklick dreht ihn auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.':
+      'Move desks, board, teacher’s desk and door with the mouse; click the door to rotate it. Click a desk: ⟳ (rotate 90° clockwise) and 🗑 (delete) appear next to it. Double-click or right-click also rotates it. Blue lines show who counts as “next to each other”. Opposite does not count.',
     'Ausgewählten Tisch drehen': 'Rotate the selected desk',
     'Ausgewählten Tisch löschen': 'Delete the selected desk',
     'Bitte zuerst einen Tisch antippen.': 'Please tap a desk first.',
@@ -837,6 +847,11 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 (function (root) {
   var SP = (root.SP = root.SP || {});
 
+  // Drehung: 0, 90, 180 oder 270 Grad (im Uhrzeigersinn). Bei 0 und 180 liegt der Tisch quer,
+  // bei 90 und 270 längs. Die Drehung bestimmt, auf welcher Seite die Stühle stehen.
+  function horiz(t) { return !(t.rot === 90 || t.rot === 270); }
+  function cleanRot(r) { return r === 90 || r === 180 || r === 270 ? r : 0; }
+
   function seatsOf(tables) {
     var seats = [];
     (tables || []).forEach(function (t) {
@@ -844,9 +859,9 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
         seats.push({
           id: t.id + ':' + i,
           tableId: t.id,
-          rot: t.rot,
-          x: t.x + (t.rot === 0 ? i : 0) + 0.5,
-          y: t.y + (t.rot === 0 ? 0 : i) + 0.5
+          rot: horiz(t) ? 0 : 90,
+          x: t.x + (horiz(t) ? i : 0) + 0.5,
+          y: t.y + (horiz(t) ? 0 : i) + 0.5
         });
       }
     });
@@ -952,14 +967,15 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     var put = function (x, y, rot) {
       if (!single) return tables.push({ id: tid(), x: x, y: y, rot: rot, n: 2 });
       tables.push({ id: tid(), x: x, y: y, rot: rot, n: 1 });
-      tables.push({ id: tid(), x: rot === 0 ? x + 1 : x, y: rot === 0 ? y : y + 1, rot: rot, n: 1 });
+      var q = rot === 0 || rot === 180;
+      tables.push({ id: tid(), x: q ? x + 1 : x, y: q ? y : y + 1, rot: rot, n: 1 });
     };
     if (kind === 'u') {
       // Zwei Schenkel (gedreht) und eine Rückwand, Öffnung zur Tafel.
       var side = Math.max(1, Math.round(n / 3.5 / 2)) * 2;
       var back = Math.max(2, Math.ceil((n - 2 * side) / 2)) * 2;
       var top = 3;
-      for (var i = 0; i < side; i += 2) { put(1, top + i, 90); put(2 + back, top + i, 90); }
+      for (var i = 0; i < side; i += 2) { put(1, top + i, 90); put(2 + back, top + i, 270); }
       for (var j = 0; j < back; j += 2) put(2 + j, top + side, 0);
       width = back + 4;
     } else if (kind === 'gruppen') {
@@ -998,8 +1014,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   function bounds(tables, board, desk, door) {
     var maxX = 6, maxY = 4;
     (tables || []).forEach(function (t) {
-      maxX = Math.max(maxX, t.x + (t.rot === 0 ? t.n : 1));
-      maxY = Math.max(maxY, t.y + (t.rot === 0 ? 1 : t.n));
+      maxX = Math.max(maxX, t.x + (horiz(t) ? t.n : 1));
+      maxY = Math.max(maxY, t.y + (horiz(t) ? 1 : t.n));
     });
     if (board) { maxX = Math.max(maxX, board.x + 2); maxY = Math.max(maxY, board.y + 0.5); }
     if (desk) { maxX = Math.max(maxX, desk.x + 1); maxY = Math.max(maxY, desk.y + 0.5); }
@@ -1017,7 +1033,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     if (size === 1) {
       (tables || []).forEach(function (t) {
         if (t.n !== 2) return out.push(t);
-        var b = { id: tid(), x: t.rot === 0 ? t.x + 1 : t.x, y: t.rot === 0 ? t.y : t.y + 1, rot: t.rot, n: 1 };
+        var b = { id: tid(), x: horiz(t) ? t.x + 1 : t.x, y: horiz(t) ? t.y : t.y + 1, rot: t.rot, n: 1 };
         out.push({ id: t.id, x: t.x, y: t.y, rot: t.rot, n: 1 }, b);
         move[t.id + ':1'] = b.id + ':0';
       });
@@ -1029,7 +1045,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
         if (used[a.id]) return;
         var p = singles.filter(function (b) {
           return !used[b.id] && b !== a && b.rot === a.rot &&
-            (a.rot === 0 ? Math.abs(b.x - a.x - 1) < 0.05 && Math.abs(b.y - a.y) < 0.05
+            (horiz(a) ? Math.abs(b.x - a.x - 1) < 0.05 && Math.abs(b.y - a.y) < 0.05
                          : Math.abs(b.y - a.y - 1) < 0.05 && Math.abs(b.x - a.x) < 0.05);
         })[0];
         if (!p) return;
@@ -1048,7 +1064,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     return { tables: out, assign: na };
   }
 
-  SP.room = { convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid };
+  SP.room = { horiz: horiz, cleanRot: cleanRot, convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid };
   if (typeof module !== 'undefined') module.exports = SP.room;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1117,18 +1133,49 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       // Saßen schon in einem früheren Plan nebeneinander. Ausdrückliche Wünsche und Verbote gehen vor.
       if (prep.avoid && prep.avoid[key] && !prep.rules[key]) { cost += W.wieder; wieder.push([a, b, p[0], p[1]]); }
       var ga = prep.byId[a].g, gb = prep.byId[b].g;
-      if (prep.genderRule !== 'egal' && ga && gb) {
-        var bad = prep.genderRule === 'gemischt' ? ga === gb : ga !== gb;
+      if (prep.genderRule === 'gemischt' && ga && gb) {
+        var bad = ga === gb;
         if (bad) {
           cost += W.geschlecht; genderBad++;
           if (withText) hints.push({
             level: 'orange',
-            text: T(prep.genderRule === 'gemischt' ? '{a} und {b}: Regel „gemischt“ nicht erfüllt.' : '{a} und {b}: Regel „gleich“ nicht erfüllt.', { a: nm(a), b: nm(b) }),
+            text: T('{a} und {b}: Regel „gemischt“ nicht erfüllt.', { a: nm(a), b: nm(b) }),
             seats: [p[0], p[1]]
           });
         }
       }
     });
+
+    // Regel „gleich“: Gleiches Geschlecht sitzt in Gruppen zu 2 bis 3 nebeneinander, danach darf eine
+    // Gruppe des anderen Geschlechts folgen. Gruppe = über Nachbarplätze verbundene Personen gleichen Geschlechts.
+    // Strafe: wer Nachbarn hat, aber keinen gleichen Geschlechts (Gruppe von 1), und jede Person über 3 in einer Gruppe.
+    if (prep.genderRule === 'gleich') {
+      var parent = {};
+      var find = function (x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+      var hasNbr = {};
+      prep.pairs.forEach(function (p) {
+        var a = assign[p[0]], b = assign[p[1]];
+        if (a == null || b == null || !prep.byId[a] || !prep.byId[b]) return;
+        var ga = prep.byId[a].g, gb = prep.byId[b].g;
+        if (!ga || !gb) return;
+        hasNbr[a] = hasNbr[b] = true;
+        if (parent[a] == null) parent[a] = a;
+        if (parent[b] == null) parent[b] = b;
+        if (ga === gb) parent[find(a)] = find(b);
+      });
+      var groups = {};
+      Object.keys(parent).forEach(function (id) { var r = find(id); (groups[r] = groups[r] || []).push(id); });
+      Object.keys(groups).forEach(function (r) {
+        var g = groups[r];
+        if (g.length === 1 && hasNbr[g[0]]) {
+          cost += W.geschlecht; genderBad++;
+          if (withText) hints.push({ level: 'orange', text: T('{a} sitzt ohne Nachbarn gleichen Geschlechts (Regel „gleich“: Gruppen zu 2–3).', { a: nm(g[0]) }), seats: [seatOf[g[0]]] });
+        } else if (g.length > 3) {
+          cost += W.geschlecht * (g.length - 3); genderBad++;
+          if (withText) hints.push({ level: 'orange', text: T('{n} Personen gleichen Geschlechts sitzen am Stück (Regel „gleich“: höchstens 3): {list}.', { n: g.length, list: g.map(nm).join(', ') }), seats: g.map(function (id) { return seatOf[id]; }) });
+        }
+      });
+    }
 
     var gernTotal = 0, gernOk = 0, nichtTotal = 0;
     Object.keys(prep.rules).forEach(function (key) {
@@ -1302,7 +1349,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     (Array.isArray(raw) ? raw : []).forEach(function (t) {
       if (!t || t.id == null || seen[t.id]) return;
       seen[t.id] = true;
-      out.push({ id: String(t.id), x: Math.max(0, num(t.x, 0)), y: Math.max(0, num(t.y, 0)), rot: t.rot === 90 ? 90 : 0, n: t.n === 1 ? 1 : 2 });
+      out.push({ id: String(t.id), x: Math.max(0, num(t.x, 0)), y: Math.max(0, num(t.y, 0)), rot: SP.room.cleanRot(t.rot), n: t.n === 1 ? 1 : 2 });
     });
     return out;
   }
@@ -1509,7 +1556,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li>„Beispielklasse laden“ füllt eine Probeklasse mit wählbarer Schülerzahl ein.</li></ul>',
 
     '<h3>2 · Regeln</h3><ul>',
-    '<li><b>Geschlechter nebeneinander:</b> egal, immer gemischt oder immer gleich.</li>',
+    '<li><b>Geschlechter nebeneinander:</b> egal, immer gemischt oder „gleich, in Gruppen zu 2–3“. Bei „gleich“ sitzen zwei bis drei Personen gleichen Geschlechts nebeneinander, danach darf eine Gruppe des anderen Geschlechts folgen. Der Vorschlag meldet, wenn jemand ohne Nachbarn gleichen Geschlechts sitzt oder mehr als drei gleichen Geschlechts am Stück sitzen.</li>',
     '<li><b>Paare:</b> Ein Klick auf ein Feld der Tabelle wechselt zwischen <span class="hbox nicht">✕</span> nicht nebeneinander, <span class="hbox gern">♥</span> gern nebeneinander und leer.</li>',
     '<li><b>Spalte „vorne / hinten“:</b> Ein Klick wechselt zwischen <span class="hbox vh">V</span> vorne, <span class="hbox vh">H</span> hinten und leer. Vorne heißt vorderes Drittel der Plätze, hinten das hintere Drittel.</li>',
     '<li><b>Spalte „Fenster“:</b> Ein Klick wechselt zwischen <span class="hbox ja">✓</span> am Fenster, <span class="hbox nein">✗</span> nicht am Fenster und leer. Dafür muss in Schritt 3 eine Fensterfront gewählt sein.</li>',
@@ -1520,7 +1567,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Vorlagen:</b> Reihen, U-Form oder Gruppentische, passend zur Schülerzahl. Das Pult steht dabei vor der Tafel. Die Vorlage ersetzt die Tische sofort, ohne Rückfrage.</li>',
     '<li><b>Tischart:</b> Schalter „Zweiertische“ oder „Einzeltische“. „Einzeltische“ ersetzt jeden Zweiertisch im Raum durch zwei Einzeltische an derselben Stelle; „Zweiertische“ fügt je zwei Einzeltische, die direkt nebeneinander stehen, wieder zu einem Zweiertisch zusammen. Wer schon auf den Plätzen sitzt, bleibt sitzen. Die Vorlagen werden danach ebenfalls mit dieser Tischart gebaut (bei Einzeltischen stehen in „Reihen“ alle mit Abstand). Mit „Rückgängig“ zurückholbar.</li>',
     '<li><b>Rückgängig:</b> „↶ Rückgängig“ (oder Strg+Z bzw. Cmd+Z) nimmt die letzte Änderung am Raum zurück: Vorlage, Tisch verschoben, gedreht, hinzugefügt oder gelöscht, Tafel, Pult, Tür, Fensterfront oder ein geladener Raum. Bis zu 50 Schritte, solange die Seite offen ist.</li>',
-    '<li>Tische, Tafel und Pult mit Maus oder Finger verschieben. Einen Tisch antippen, dann „Drehen“ oder „Löschen“. Schneller: <b>Doppelklick (am Handy: doppelt antippen) oder Rechtsklick auf einen Tisch dreht ihn</b>. Die Tür dreht sich schon mit einem Klick. „+ Zweiertisch“ und „+ Einzeltisch“ fügen Tische hinzu. Die Stühle werden automatisch auf die Seite weg von der Tafel gezeichnet.</li>',
+    '<li>Tische, Tafel und Pult mit Maus oder Finger verschieben. Einen Tisch antippen: Direkt am Tisch erscheinen <b>⟳</b> (drehen) und <b>🗑</b> (löschen); „Drehen“ und „Löschen“ oben gehen auch. Schneller: <b>Doppelklick (am Handy: doppelt antippen) oder Rechtsklick auf einen Tisch dreht ihn</b>. Die Tür dreht sich schon mit einem Klick. „+ Zweiertisch“ und „+ Einzeltisch“ fügen Tische hinzu. Jedes Drehen dreht den Tisch um 90° im Uhrzeigersinn; nach viermal Drehen steht er wieder wie am Anfang. Die Stühle zeigen, in welche Richtung die Schüler schauen. Steht an der Stuhlseite ein anderer Tisch, kommen die Stühle auf die andere Seite.</li>',
     '<li><b>Tür:</b> „+ Tür“ setzt eine Tür oben rechts ein. Sie lässt sich verschieben; antippen dreht sie um 90°. Die Tür dient nur der Orientierung und hat keinen Einfluss auf die Verteilung. „Tür entfernen“ nimmt sie wieder heraus.</li>',
     '<li>Die blauen Linien zeigen, wer als „nebeneinander“ gilt, auch über zusammengeschobene Tische hinweg. Gegenüber zählt nicht.</li>',
     '<li><b>Tischgruppe verschieben:</b> Stoßen zwei Tische aneinander, sitzt in der Mitte ihrer Verbindungslinie ein runder Griff. Ihn ziehen verschiebt alle zusammenhängenden Tische auf einmal.</li>',
@@ -1559,7 +1606,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 
     '<h3>Sprache, Handy und Tablet</h3><ul>',
     '<li>Der Knopf <b>„EN“</b> oben schaltet die Oberfläche auf Englisch, <b>„DE“</b> zurück auf Deutsch. Die Wahl wird im Browser gemerkt.</li>',
-    '<li>Auf Handy und Tablet passt sich die Ansicht an: Der Raum wird kleiner gezeichnet, die Schrittleiste lässt sich seitlich wischen. Im Vorschlag bleibt der Raum lesbar groß und lässt sich seitlich verschieben. Beim Ziehen eines Namens an den Bildschirmrand scrollt die Seite mit. Ohne Maus gibt es keinen Rechtsklick: Tisch doppelt antippen oder antippen und „Drehen“ wählen.</li></ul>',
+    '<li>Auf Handy und Tablet passt sich die Ansicht an: Der Raum wird kleiner gezeichnet, die Schrittleiste lässt sich seitlich wischen. Im Vorschlag bleibt der Raum lesbar groß und lässt sich seitlich verschieben. Beim Ziehen eines Namens an den Bildschirmrand scrollt die Seite mit. Ohne Maus gibt es keinen Rechtsklick: Tisch antippen und ⟳ oder 🗑 am Tisch wählen, oder doppelt antippen zum Drehen.</li></ul>',
 
     '<h3>Datenschutz</h3><ul>',
     '<li>Das Programm ist eine einzige Datei und läuft ohne Server. Schülernamen verlassen das Gerät nur in Dateien, die du selbst speicherst und weitergibst.</li>',
@@ -1586,7 +1633,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li>“Load sample class” fills in a sample class with a number of students you choose.</li></ul>',
 
     '<h3>2 · Rules</h3><ul>',
-    '<li><b>Genders side by side:</b> any, always mixed or always same.</li>',
+    '<li><b>Genders side by side:</b> any, always mixed, or “same, in groups of 2–3”. With “same”, two to three students of the same gender sit next to each other, then a group of the other gender may follow. The suggestion reports when someone has no neighbour of the same gender or when more than three of the same gender sit in a row.</li>',
     '<li><b>Pairs:</b> clicking a cell of the table switches between <span class="hbox nicht">✕</span> not next to each other, <span class="hbox gern">♥</span> like to sit together, and empty.</li>',
     '<li><b>Column “front / back”:</b> a click switches between <span class="hbox vh">F</span> front, <span class="hbox vh">B</span> back and empty. Front means the front third of the seats, back the rear third.</li>',
     '<li><b>Column “Window”:</b> a click switches between <span class="hbox ja">✓</span> by the window, <span class="hbox nein">✗</span> not by the window, and empty. A window side must be chosen in step 3 for this.</li>',
@@ -1597,7 +1644,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     '<li><b>Templates:</b> rows, U-shape or group tables, matching the number of students. The teacher’s desk is placed in front of the board. The template replaces the desks immediately, without asking.</li>',
     '<li><b>Desk type:</b> switch “Double desks” or “Single desks”. “Single desks” replaces every double desk in the room with two single desks in the same spot; “Double desks” joins any two single desks standing directly side by side back into a double desk. Students already seated keep their seats. The templates are then built with this desk type too (with single desks, “Rows” places everyone with a gap). “Undo” brings back the previous state.</li>',
     '<li><b>Undo:</b> “↶ Undo” (or Ctrl+Z / Cmd+Z) reverts the last change to the room: template, desk moved, rotated, added or deleted, board, teacher’s desk, door, window side or a loaded room. Up to 50 steps while the page is open.</li>',
-    '<li>Move desks, board and teacher’s desk with mouse or finger. Click a desk, then “Rotate” or “Delete”. Faster: <b>double-click (on a phone: double-tap) or right-click a desk to rotate it</b>. The door rotates with a single click. “+ Double desk” and “+ Single desk” add desks. Chairs are drawn automatically on the side facing away from the board.</li>',
+    '<li>Move desks, board and teacher’s desk with mouse or finger. Click a desk: <b>⟳</b> (rotate) and <b>🗑</b> (delete) appear right next to it; “Rotate” and “Delete” at the top work too. Faster: <b>double-click (on a phone: double-tap) or right-click a desk to rotate it</b>. The door rotates with a single click. “+ Double desk” and “+ Single desk” add desks. Each turn rotates the desk 90° clockwise; after four turns it is back where it started. The chairs show which way the students face. If another desk stands on the chair side, the chairs move to the other side.</li>',
     '<li><b>Door:</b> “+ Door” adds a door at the top right. It can be moved; clicking it rotates it by 90°. The door is only for orientation and has no effect on the seating. “Remove door” takes it out again.</li>',
     '<li>The blue lines show who counts as “next to each other”, also across desks pushed together. Opposite does not count.</li>',
     '<li><b>Move a desk group:</b> where two desks touch, a round handle sits in the middle of their connecting line. Dragging it moves all connected desks at once.</li>',
@@ -1636,7 +1683,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 
     '<h3>Language, phone and tablet</h3><ul>',
     '<li>The <b>“DE”</b> button at the top switches the interface to German, <b>“EN”</b> back to English. The choice is remembered in the browser.</li>',
-    '<li>On phones and tablets the layout adapts: the room is drawn smaller and the step bar can be swiped sideways. In the seating step the room stays large enough to read and can be scrolled sideways. When you drag a name to the edge of the screen, the page scrolls along. Without a mouse there is no right-click: double-tap a desk, or tap it and choose “Rotate”.</li></ul>',
+    '<li>On phones and tablets the layout adapts: the room is drawn smaller and the step bar can be swiped sideways. In the seating step the room stays large enough to read and can be scrolled sideways. When you drag a name to the edge of the screen, the page scrolls along. Without a mouse there is no right-click: tap a desk and choose ⟳ or 🗑 next to it, or double-tap to rotate.</li></ul>',
 
     '<h3>Privacy</h3><ul>',
     '<li>The app is a single file and runs without a server. Student names only leave the device in files you save and share yourself.</li>',
@@ -2103,7 +2150,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     };
     return '<div class="card"><h2>' + T('Regeln ankreuzen') + '</h2>' +
       '<div class="row" style="margin-bottom:10px"><span class="muted">' + T('Geschlechter nebeneinander:') + '</span>' +
-      radio('egal', T('egal')) + radio('gemischt', T('immer gemischt')) + radio('gleich', T('immer gleich')) + '</div>' +
+      radio('egal', T('egal')) + radio('gemischt', T('immer gemischt')) + radio('gleich', T('gleich, in Gruppen zu 2–3')) + '</div>' +
       '<p class="muted legend">' + T('Paare: Feld anklicken für') + ' <span class="box nicht">✕</span>' + T('nicht nebeneinander') + ', ' + T('nochmal für') + ' <span class="box gern">♥</span>' + T('gern nebeneinander') + ', ' + T('nochmal für leer.') + '<br>' +
       T('Spalte „vorne / hinten“: Klick wechselt') + ' <span class="box flagbox">' + T('V') + '</span>' + T('vorne') + ', <span class="box flagbox">' + T('H') + '</span>' + T('hinten') + ', ' + T('leer (vorderes oder hinteres Drittel).') + ' ' +
       T('Spalte „Fenster“:') + ' <span class="box ja">✓</span>' + T('am Fenster') + ', <span class="box nein">✗</span>' + T('nicht am Fenster') + ', ' + T('leer.') + ' ' +
@@ -2146,17 +2193,19 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   // ---------- Raum zeichnen (für Schritt 3, 4 und Druck) ----------
   var GEGEN = { t: 'b', b: 't', l: 'r', r: 'l' };
 
-  // Auf welcher Seite eines Tisches stehen die Stühle? Weg von der Tafel; ist dort ein anderer Tisch, auf der anderen Seite.
+  // Auf welcher Seite eines Tisches stehen die Stühle? Das bestimmt die Drehung (0: unten, 90: links,
+  // 180: oben, 270: rechts, also jeder Klick 90° im Uhrzeigersinn). Steht dort ein anderer Tisch, auf der anderen Seite.
+  var CHAIR = { 0: 'b', 90: 'l', 180: 't', 270: 'r' };
   function chairSide(t) {
-    var w = t.rot === 0 ? t.n : 1, h = t.rot === 0 ? 1 : t.n, d = 0.35;
-    var order = t.rot === 0 ? (S.board.y < t.y + h / 2 ? ['b', 't'] : ['t', 'b']) : (t.x + w / 2 < S.board.x ? ['l', 'r'] : ['r', 'l']);
+    var hz = SP.room.horiz(t), w = hz ? t.n : 1, h = hz ? 1 : t.n, d = 0.35;
+    var first = CHAIR[t.rot] || 'b', order = [first, GEGEN[first]];
     var strip = function (s) {
       return s === 'b' ? [t.x, t.y + h, w, d] : s === 't' ? [t.x, t.y - d, w, d] : s === 'l' ? [t.x - d, t.y, d, h] : [t.x + w, t.y, d, h];
     };
     var frei = function (r) {
       return !S.tables.some(function (o) {
         if (o === t) return false;
-        var ow = o.rot === 0 ? o.n : 1, oh = o.rot === 0 ? 1 : o.n;
+        var ow = SP.room.horiz(o) ? o.n : 1, oh = SP.room.horiz(o) ? 1 : o.n;
         return r[0] < o.x + ow - 0.01 && o.x < r[0] + r[2] - 0.01 && r[1] < o.y + oh - 0.01 && o.y < r[1] + r[3] - 0.01;
       });
     };
@@ -2167,7 +2216,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   // Stühle als kleine Grafik neben dem Tisch (reine Zierde, gehören nicht zum Platz).
   function chairsHtml(t, side, cell) {
     if (!side) return '';
-    var w = t.rot === 0 ? t.n : 1, h = t.rot === 0 ? 1 : t.n, lang = 0.56, tief = 0.24, luft = 0.07, out = '';
+    var w = SP.room.horiz(t) ? t.n : 1, h = SP.room.horiz(t) ? 1 : t.n, lang = 0.56, tief = 0.24, luft = 0.07, out = '';
     for (var i = 0; i < t.n; i++) {
       var quer = side === 't' || side === 'b';
       var x = quer ? (i + 0.5) - lang / 2 : side === 'l' ? -luft - tief : w + luft;
@@ -2227,8 +2276,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       html += '<div class="fix door" data-drag="door" title="' + esc(T('Tür') + (mode === 'edit' ? ': ' + T('ziehen zum Verschieben, antippen zum Drehen') : '')) + '" style="' + box(S.door.x - D, S.door.y - D, 2 * D, 2 * D) + '">' + doorSvg((S.door.rot + (mirror ? 180 : 0)) % 360) + '<span class="lbl">' + T('Tür') + '</span></div>';
     }
     S.tables.forEach(function (t) {
-      var w = t.rot === 0 ? t.n : 1, h = t.rot === 0 ? 1 : t.n;
-      html += '<div class="tbl ' + (t.rot === 90 ? 'rot90 ' : '') + (mirror ? 'rev ' : '') + (ui.sel === t.id && mode === 'edit' ? 'sel' : '') + '" data-table="' + esc(t.id) + '" style="' + box(t.x, t.y, w, h) + '">';
+      var w = SP.room.horiz(t) ? t.n : 1, h = SP.room.horiz(t) ? 1 : t.n;
+      html += '<div class="tbl ' + (SP.room.horiz(t) ? '' : 'rot90 ') + (mirror ? 'rev ' : '') + (ui.sel === t.id && mode === 'edit' ? 'sel' : '') + '" data-table="' + esc(t.id) + '" style="' + box(t.x, t.y, w, h) + '">';
       for (var i = 0; i < t.n; i++) {
         var sid = t.id + ':' + i, stu = S.assign[sid], cls = marks && marks[sid] ? ' ' + marks[sid] : '';
         if (mode === 'edit') html += '<div class="seat' + (winSeats[sid] ? ' win' : '') + '"></div>';
@@ -2253,6 +2302,16 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       lines += SP.room.tableLinks(S.tables).map(function (l) {
         return '<span class="grip" data-grip="' + esc(l.a) + '" title="' + esc(T('Tischgruppe verschieben')) + '" style="left:' + px(mx(l.x, 0)) + ';top:' + px(my(l.y, 0)) + gs + '"></span>';
       }).join('');
+      // Ausgewählter Tisch: kleine Leiste mit „Drehen“ und „Löschen“ direkt am Tisch
+      // (auf Tablet und Handy gibt es keinen Rechtsklick, und die Knöpfe oben sind oft weggescrollt).
+      var st = S.tables.filter(function (x) { return x.id === ui.sel; })[0];
+      if (st) {
+        var sw = SP.room.horiz(st) ? st.n : 1, sh = SP.room.horiz(st) ? 1 : st.n;
+        var oben = st.y * cell > 44 + cell * 0.4, gap = Math.round(6 + cell * 0.35); // Abstand: Platz für die Stühle
+        lines += '<div class="tblbar" style="left:' + ((st.x + sw / 2) * cell).toFixed(1) + 'px;top:' + ((oben ? st.y : st.y + sh) * cell).toFixed(1) + 'px;transform:translate(-50%,' + (oben ? 'calc(-100% - ' + gap + 'px)' : gap + 'px') + ')">' +
+          '<button type="button" data-tact="rot" title="' + esc(T('Ausgewählten Tisch drehen')) + '" aria-label="' + esc(T('Ausgewählten Tisch drehen')) + '">⟳</button>' +
+          '<button type="button" data-tact="del" title="' + esc(T('Ausgewählten Tisch löschen')) + '" aria-label="' + esc(T('Ausgewählten Tisch löschen')) + '">🗑</button></div>';
+      }
     }
     var chipfs = mode === 'plan' ? ';--chipfs:' + Math.max(10, Math.min(12.5, cell * 0.22)).toFixed(1) + 'px' : '';
     return '<div class="room ' + mode + '" style="width:' + px(W) + ';height:' + px(H) + chipfs + '">' + html + lines + '</div>';
@@ -2290,8 +2349,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
         return '<button type="button" data-win="' + w[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + T(w[1]) + '</button>';
       }).join('') + '</span>' +
       (S.window ? '<span class="muted">' + T('Hellblaue Plätze gelten als „am Fenster“.') + '</span>' : '') + '</div>' +
-      '<p class="muted">' + T(TOUCH ? 'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Tisch doppelt antippen dreht ihn; einmal antippen und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.'
-        : 'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Doppelklick oder Rechtsklick auf einen Tisch dreht ihn; einmal anklicken und dann „Drehen“ oder „Löschen“ geht auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.') + '</p>' +
+      '<p class="muted">' + T(TOUCH ? 'Tische, Tafel, Pult und Tür mit dem Finger verschieben, die Tür antippen zum Drehen. Einen Tisch antippen: Am Tisch erscheinen ⟳ (90° im Uhrzeigersinn drehen) und 🗑 (löschen). Doppelt antippen dreht ihn auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.'
+        : 'Tische, Tafel, Pult und Tür mit der Maus verschieben, die Tür anklicken zum Drehen. Einen Tisch anklicken: Am Tisch erscheinen ⟳ (90° im Uhrzeigersinn drehen) und 🗑 (löschen). Doppelklick oder Rechtsklick dreht ihn auch. Blaue Linien zeigen, wer als „nebeneinander“ gilt. Gegenüber zählt nicht.') + '</p>' +
       (S.tables.length ? '' : '<p class="warn">' + T('Noch keine Tische. Wähle oben eine Vorlage.') + '</p>') +
       '<div class="room-wrap">' + roomHtml('edit', (curCell = fitCell('edit')), false) + '</div>' + roomsHtml() + '</div>';
   }
@@ -2584,6 +2643,12 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
     }
     if (t.id === 'btn-door-del') { S.door = null; return changed(); }
     if ((t.id === 'btn-rot' || t.id === 'btn-del') && !ui.sel) return toast(T('Bitte zuerst einen Tisch antippen.'));
+    if ((el = t.closest('[data-tact]')) && ui.sel) {
+      if (el.dataset.tact === 'rot') return rotateTable(ui.sel);
+      S.tables = S.tables.filter(function (x) { return x.id !== ui.sel; });
+      ui.sel = null;
+      return changed();
+    }
     if (t.id === 'btn-rot' && ui.sel) return rotateTable(ui.sel);
     if (t.id === 'btn-undo') return undoRoom();
     if (t.id === 'btn-del' && ui.sel) {
@@ -2818,8 +2883,10 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
   function rotateTable(id) {
     var tb = S.tables.filter(function (x) { return x.id === id; })[0];
     if (!tb) return;
-    tb.rot = tb.rot === 0 ? 90 : 0;
-    if (overlaps(S.tables)) { tb.rot = tb.rot === 0 ? 90 : 0; return toast(T('Hier ist kein Platz zum Drehen.')); }
+    // Jeder Klick: 90° im Uhrzeigersinn (0 -> 90 -> 180 -> 270 -> 0). Der Tisch bleibt an seiner Ecke oben links.
+    var alt = tb.rot;
+    tb.rot = (SP.room.cleanRot(tb.rot) + 90) % 360;
+    if (overlaps(S.tables)) { tb.rot = alt; return toast(T('Hier ist kein Platz zum Drehen.')); }
     changed();
   }
 
@@ -2863,6 +2930,7 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       e.preventDefault();
       return;
     }
+    if (e.target.closest('.tblbar')) return;
     var el = e.target.closest('.tbl, .fix');
     if (!el) { if (ui.sel && e.target.closest('.room-wrap')) { ui.sel = null; render(); } return; }
     drag = { kind: 'room', el: el, x0: e.clientX, y0: e.clientY, left: parseFloat(el.style.left), top: parseFloat(el.style.top), moved: false, pid: e.pointerId };
@@ -2888,7 +2956,8 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
       return;
     }
     var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    // Finger zittern beim Antippen etwas: auf Touch-Geräten erst ab 12 px als Ziehen werten.
+    if (Math.abs(dx) + Math.abs(dy) > (TOUCH ? 12 : 4)) drag.moved = true;
     if (drag.kind === 'group') {
       if (!drag.moved) return;
       // nicht über den linken oder oberen Rand hinaus
