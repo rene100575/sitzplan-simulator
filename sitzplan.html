@@ -232,6 +232,9 @@ dialog.help-dialog::backdrop { background: rgba(3, 6, 14, .7); backdrop-filter: 
 .help-body h2 { font-size: 16px; color: var(--amber); }
 .help-body h3 { font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--cyan); margin: 20px 0 6px; }
 .help-body p, .help-body li { font-size: 14px; color: var(--text); }
+.help-body a.coffee { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #ffdd00; color: #1a1a1a; font-weight: 600; text-decoration: none; }
+.help-body a.coffee:hover { filter: brightness(1.05); }
+.help-body .muted { font-size: 12px; color: var(--muted); }
 .help-body ul { margin: 0; padding-left: 20px; }
 .help-body li { margin-bottom: 5px; }
 .help-body b { color: #fff; }
@@ -300,8 +303,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   <label><span data-t="Raum">Raum</span> <input id="meta-raum" size="6" placeholder="114"></label>
   <span class="grow"></span>
   <button id="btn-new" type="button" data-t="Neu">Neu</button>
-  <button id="btn-save" type="button" data-t="🔒 Datei speichern" data-t-title="Speichert Klasse, Pläne und Räume als Datei, verschlüsselt mit einem Passwort" title="Speichert Klasse, Pläne und Räume als Datei, verschlüsselt mit einem Passwort">🔒 Datei speichern</button>
-  <button id="btn-load" type="button" data-t="Datei öffnen">Datei öffnen</button>
+  <button id="btn-save" type="button" data-t="🔒 Speichern" data-t-title="Speichert Klasse, Pläne und Räume als Datei, verschlüsselt mit einem Passwort" title="Speichert Klasse, Pläne und Räume als Datei, verschlüsselt mit einem Passwort">🔒 Speichern</button>
+  <button id="btn-load" type="button" data-t="Öffnen" data-t-title="Öffnet eine gespeicherte Klassen- oder Raumdatei" title="Öffnet eine gespeicherte Klassen- oder Raumdatei">Öffnen</button>
   <button id="btn-lang" type="button" class="lang">EN</button>
   <button id="btn-help" type="button" data-t="Hilfe">Hilfe</button>
   <input id="file-load" type="file" accept=".json,application/json" hidden>
@@ -325,9 +328,12 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'Klasse': 'Class',
     'Raum': 'Room',
     'Neu': 'New',
-    '🔒 Datei speichern': '🔒 Save file',
+    '🔒 Speichern': '🔒 Save',
     'Speichert Klasse, Pläne und Räume als Datei, verschlüsselt mit einem Passwort': 'Saves class, plans and rooms as a file, encrypted with a password',
     'Datei öffnen': 'Open file',
+    'Raum speichern': 'Save room',
+    'Öffnet eine gespeicherte Klassen- oder Raumdatei': 'Opens a saved class or room file',
+    'Raum öffnen': 'Open room',
     'Hilfe': 'Help',
     'Kontakt:': 'Contact:',
     'Namen': 'Names',
@@ -484,7 +490,6 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'Raum {name} löschen': 'Delete room {name}',
     'Raum als Datei': 'Room as file',
     'Raum als Datei speichern': 'Save room as file',
-    'Raum-Datei öffnen': 'Open room file',
     'Geöffnete und gemerkte Räume': 'Opened and stored rooms',
     'Speichern': 'Save',
     'Die Datei enthält nur den Raum (Tische, Tafel, Pult, Tür, Fenster), keine Namen, und hat kein Passwort. Sie kann an Kollegen weitergegeben werden.':
@@ -525,7 +530,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '„Neu verteilen“ setzt möglichst niemanden wieder neben dieselben Nachbarn wie jetzt oder in einem gemerkten Plan.':
       '“Redistribute” tries not to seat anyone next to the same neighbours as now or in a stored plan.',
     '„Neu verteilen“ setzt möglichst niemanden wieder neben dieselben Nachbarn wie jetzt.': '“Redistribute” tries not to seat anyone next to the same neighbours as now.',
-    'Zum Sichern oben „🔒 Datei speichern“ (mit Passwort).': 'To keep it, use “🔒 Save file” at the top (with password).',
+    'Zum Sichern oben „🔒 Speichern“ (mit Passwort).': 'To keep it, use “🔒 Save” at the top (with password).',
     'Plan „{name}“ laden? Der Raum und die Verteilung von jetzt werden ersetzt.': 'Load plan “{name}”? The current room and seating will be replaced.',
     'Plan „{name}“ geladen.': 'Plan “{name}” loaded.',
     'Plan „{name}“ löschen? Das lässt sich nicht rückgängig machen.': 'Delete plan “{name}”? This cannot be undone.',
@@ -856,7 +861,10 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return null;
   }
 
-  SP.names = { fileKind: fileKind, textFileLines: textFileLines, rename: rename, byUncertainty: byUncertainty, guessGender: guessGender, parseNames: parseNames, displayNames: displayNames, mergeStudents: mergeStudents, fullName: fullName };
+  // Welcher Knopf unter dem Textfeld hervorgehoben wird: leer → importieren, sonst übernehmen.
+  function mainButton(text) { return String(text || '').trim() ? 'apply' : 'import'; }
+
+  SP.names = { mainButton: mainButton, fileKind: fileKind, textFileLines: textFileLines, rename: rename, byUncertainty: byUncertainty, guessGender: guessGender, parseNames: parseNames, displayNames: displayNames, mergeStudents: mergeStudents, fullName: fullName };
   if (typeof module !== 'undefined') module.exports = SP.names;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1651,8 +1659,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '<li><b>Tischgruppe verschieben:</b> Stoßen zwei Tische aneinander, sitzt in der Mitte ihrer Verbindungslinie ein runder Griff. Ihn ziehen verschiebt alle zusammenhängenden Tische auf einmal.</li>',
     '<li><b>Fensterfront:</b> links, rechts, oben oder unten. Die Plätze am Fenster werden hellblau.</li>',
     '<li>Die Tafel bestimmt, wo vorne ist. Sie sollte an der oberen oder unteren Wand stehen.</li>',
-    '<li><b>Raum als Datei:</b> „Raum als Datei speichern“ legt Tische, Tafel, Pult, Tür und Fensterfront ab. Raum-Dateien enthalten keine Schülernamen und brauchen deshalb kein Passwort. ',
-    'Man kann sie an Kollegen weitergeben, z. B. per E-Mail oder USB-Stick. Geöffnet werden sie in Schritt 3 mit „Raum-Datei öffnen“ oder oben mit „Datei öffnen“; der Raum erscheint dann in der Liste, „Laden“ übernimmt ihn ohne Rückfrage (mit „Rückgängig“ zurückholbar). Beim Laden wird die Verteilung geleert.</li></ul>',
+    '<li><b>Raum als Datei:</b> „Raum speichern“ legt Tische, Tafel, Pult, Tür und Fensterfront ab. Raum-Dateien enthalten keine Schülernamen und brauchen deshalb kein Passwort. ',
+    'Man kann sie an Kollegen weitergeben, z. B. per E-Mail oder USB-Stick. Geöffnet werden sie in Schritt 3 mit „Raum öffnen“ oder oben mit „Öffnen“; der Raum erscheint dann in der Liste, „Laden“ übernimmt ihn ohne Rückfrage (mit „Rückgängig“ zurückholbar). Beim Laden wird die Verteilung geleert.</li></ul>',
 
     '<h3>4 · Vorschlag</h3><ul>',
     '<li>„Verteilen“ erstellt einen Plan. „Neu verteilen“ erstellt einen anderen und setzt dabei möglichst niemanden wieder neben dieselben Nachbarn wie jetzt.</li>',
@@ -1668,8 +1676,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
 
     '<h3>Speichern und Öffnen</h3><ul>',
     '<li><b>Automatisch:</b> Der Stand wird laufend in diesem Browser gespeichert, ohne Passwort. Er ist nur auf diesem Gerät in diesem Browser da.</li>',
-    '<li><b>„🔒 Datei speichern“</b> sichert Klasse, Regeln, Raum und Verteilung als Datei. Du wählst Dateinamen (Vorschlag: Klasse, Raum, Datum) und Passwort (mindestens 8 Zeichen, zweimal eingeben).</li>',
-    '<li><b>„Datei öffnen“</b> lädt eine solche Datei nach Eingabe des Passworts, oder eine Raum-Datei ohne Passwort.</li>',
+    '<li><b>„🔒 Speichern“</b> sichert Klasse, Regeln, Raum und Verteilung als Datei. Du wählst Dateinamen (Vorschlag: Klasse, Raum, Datum) und Passwort (mindestens 8 Zeichen, zweimal eingeben).</li>',
+    '<li><b>„Öffnen“</b> lädt eine solche Datei nach Eingabe des Passworts, oder eine Raum-Datei ohne Passwort.</li>',
     '<li><b>„Neu“</b> löscht die jetzige Klasse im Browser, gespeicherte Räume bleiben. Vorher am besten als Datei sichern.</li></ul>',
 
     '<h3>Wie die Verschlüsselung funktioniert</h3>',
@@ -1728,8 +1736,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '<li><b>Move a desk group:</b> where two desks touch, a round handle sits in the middle of their connecting line. Dragging it moves all connected desks at once.</li>',
     '<li><b>Window side:</b> left, right, top or bottom. Seats by the window turn light blue.</li>',
     '<li>The board defines where the front is. It should be at the top or bottom wall.</li>',
-    '<li><b>Room as file:</b> “Save room as file” stores desks, board, teacher’s desk, door and window side. Room files contain no student names and therefore need no password. ',
-    'You can share them with colleagues, e.g. by e-mail or USB stick. They are opened in step 3 with “Open room file” or at the top with “Open file”; the room then appears in the list and “Load” applies it without asking (can be reverted with “Undo”). Loading clears the seating.</li></ul>',
+    '<li><b>Room as file:</b> “Save room” stores desks, board, teacher’s desk, door and window side. Room files contain no student names and therefore need no password. ',
+    'You can share them with colleagues, e.g. by e-mail or USB stick. They are opened in step 3 with “Open room” or at the top with “Open”; the room then appears in the list and “Load” applies it without asking (can be reverted with “Undo”). Loading clears the seating.</li></ul>',
 
     '<h3>4 · Seating</h3><ul>',
     '<li>“Distribute” creates a plan. “Redistribute” creates a different one and tries not to seat anyone next to the same neighbours as now.</li>',
@@ -1745,8 +1753,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
 
     '<h3>Saving and opening</h3><ul>',
     '<li><b>Automatically:</b> your work is saved continuously in this browser, without a password. It is only available on this device in this browser.</li>',
-    '<li><b>“🔒 Save file”</b> saves class, rules, room and seating as a file. You choose a file name (suggestion: class, room, date) and a password (at least 8 characters, entered twice).</li>',
-    '<li><b>“Open file”</b> loads such a file after entering the password, or a room file without a password.</li>',
+    '<li><b>“🔒 Save”</b> saves class, rules, room and seating as a file. You choose a file name (suggestion: class, room, date) and a password (at least 8 characters, entered twice).</li>',
+    '<li><b>“Open”</b> loads such a file after entering the password, or a room file without a password.</li>',
     '<li><b>“New”</b> deletes the current class in the browser; saved rooms are kept. Best save it as a file first.</li></ul>',
 
     '<h3>How the encryption works</h3>',
@@ -1767,6 +1775,23 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '<li>The app is a single file and runs without a server. Student names only leave the device in files you save and share yourself.</li>',
     '<li>The only internet connection: downloading the photo recognition the first time you use a photo. The photo itself is not uploaded.</li></ul>'
   ].join('');
+
+  // Abschluss der Hilfe: Kontakt für Wünsche, dazu ein freiwilliger Spendenknopf.
+  // Der Spendenknopf steht nur in der Web-Version: Im App Store sind Trinkgelder an den Entwickler nur per In-App-Kauf erlaubt.
+  var MAIL = 'rene.hoffmann@paderborn.com';
+  var PAYPAL = 'https://www.paypal.com/donate/?hosted_button_id=ZVJA3PYHHX4VE';
+  var DONATE = {
+    de: '<p>Wenn dir der Sitzplan-Simulator die Arbeit leichter macht und du dich bedanken möchtest, freue ich mich über einen Kaffee. Das ist völlig freiwillig, das Programm bleibt kostenlos.</p>' +
+      '<p><a class="coffee" href="' + PAYPAL + '" target="_blank" rel="noopener">☕ Einen Kaffee spendieren</a></p>' +
+      '<p class="muted">Der Knopf öffnet PayPal in einem neuen Fenster. Dabei gelten die Datenschutzregeln von PayPal.</p>',
+    en: '<p>If the Seating Plan Simulator makes your work easier and you would like to say thanks, I’d be glad of a coffee. This is entirely optional; the program stays free.</p>' +
+      '<p><a class="coffee" href="' + PAYPAL + '" target="_blank" rel="noopener">☕ Buy me a coffee</a></p>' +
+      '<p class="muted">The button opens PayPal in a new window. PayPal’s privacy rules apply there.</p>'
+  };
+  HTML += '<h3>Wünsche und Kontakt</h3>' +
+    '<p>Fehlt dir etwas, oder soll das Programm an einer Stelle anders arbeiten? Schreib mir jederzeit gern eine E-Mail an <a href="mailto:' + MAIL + '">' + MAIL + '</a>. Ich freue mich über Rückmeldungen und Ideen.</p>' + DONATE.de;
+  EN += '<h3>Requests and contact</h3>' +
+    '<p>Missing something, or would you like the program to work differently somewhere? Feel free to e-mail me at any time at <a href="mailto:' + MAIL + '">' + MAIL + '</a>. I’m always glad to hear feedback and ideas.</p>' + DONATE.en;
 
   // In der iOS-App gibt es keinen Browser und kein Nachladen aus dem Internet: diese Stellen werden ersetzt.
   var APP = {
@@ -1794,6 +1819,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   function forApp(lang, native) {
     var s = lang === 'en' ? EN : HTML;
     if (!native) return s;
+    s = s.split(DONATE[lang === 'en' ? 'en' : 'de']).join('');
     APP[lang === 'en' ? 'en' : 'de'].forEach(function (p) { s = s.split(p[0]).join(p[1]); });
     return s;
   }
@@ -1981,7 +2007,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   }
 
   // ---------- Speichern im Browser ----------
-  // Im Browser wird ohne Passwort gespeichert. Nur die Datei („Datei speichern“) ist verschlüsselt.
+  // Im Browser wird ohne Passwort gespeichert. Nur die Datei („Speichern“) ist verschlüsselt.
   // locked: ein verschlüsselter Stand aus einer Zwischenversion, der einmal entsperrt und dann normal gespeichert wird.
   // Solange er da ist, wird nichts geschrieben.
   var locked = null;
@@ -2210,10 +2236,10 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return '<div class="card"><h2>' + T('Namen eingeben') + '</h2><div class="cols"><div>' +
       '<p class="muted">' + T('Ein Name pro Zeile. „Max Mustermann“ und „Mustermann, Max“ gehen beide, auch aus Excel eingefügt.') + '</p>' +
       '<textarea id="names-input" spellcheck="false" placeholder="' + T('Max Mustermann&#10;Martina Musterfrau') + '">' + esc(text) + '</textarea>' +
-      '<div class="row" style="margin-top:8px"><button type="button" class="primary" id="btn-apply">' + T('Liste übernehmen') + '</button>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="' + (SP.names.mainButton(text) === 'apply' ? 'primary' : '') + '" id="btn-apply">' + T('Liste übernehmen') + '</button>' +
       (S.students.length ? '' : '<button type="button" id="btn-sample">' + T('Beispielklasse laden') + '</button>' +
         '<label class="muted">' + T('mit') + ' <input type="number" id="sample-n" min="2" max="' + BEISPIEL_MAX + '" value="28" style="width:64px"> ' + T('Schülern') + '</label>') + '</div>' +
-      '<div class="photo"><div class="row"><button type="button" id="btn-namefile">' + T('Namensliste importieren') + '</button>' +
+      '<div class="photo"><div class="row"><button type="button" class="' + (SP.names.mainButton(text) === 'import' ? 'primary' : '') + '" id="btn-namefile">' + T('Namensliste importieren') + '</button>' +
       '<input type="file" id="file-names" accept=".txt,.csv,.tsv,text/plain,text/csv,image/*" hidden>' +
       (ui.photo ? '<span class="muted">' + esc(ui.photo.name) + '</span>' : '') + '</div>' +
       (ui.photo ? '<div class="row" style="margin-top:8px"><button type="button" id="btn-ocr">' + T('Liste lesen') + '</button></div>' : '') +
@@ -2576,8 +2602,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       }).join('')
       : '';
     return '<div class="plans rooms"><div class="muted" style="margin-bottom:4px">' + T('Raum als Datei') + '</div>' +
-      '<div class="row"><button type="button" id="btn-room-export">' + T('Raum als Datei speichern') + '</button>' +
-      '<button type="button" id="btn-room-import">' + T('Raum-Datei öffnen') + '</button></div>' +
+      '<div class="row"><button type="button" id="btn-room-export">' + T('Raum speichern') + '</button>' +
+      '<button type="button" id="btn-room-import">' + T('Raum öffnen') + '</button></div>' +
       (list ? '<div class="muted" style="margin:12px 0 4px">' + T('Geöffnete und gemerkte Räume') + '</div>' + list : '') +
       '</div>';
   }
@@ -2726,7 +2752,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       : '';
     return '<div class="plans">' + (list ? '<div class="muted" style="margin-bottom:4px">' + T('Früher gemerkte Pläne') + '</div>' + list : '') +
       '<p class="muted" style="margin-top:6px">' + T(list ? '„Neu verteilen“ setzt möglichst niemanden wieder neben dieselben Nachbarn wie jetzt oder in einem gemerkten Plan.' : '„Neu verteilen“ setzt möglichst niemanden wieder neben dieselben Nachbarn wie jetzt.') + ' ' +
-      T('Zum Sichern oben „🔒 Datei speichern“ (mit Passwort).') + '</p></div>';
+      T('Zum Sichern oben „🔒 Speichern“ (mit Passwort).') + '</p></div>';
   }
 
 
@@ -2918,6 +2944,13 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   // Klasse und Raum lassen sich auch in Schritt 5 eintragen; Kopfzeile und Vorschau gehen mit.
   panel.addEventListener('input', function (e) {
     var t = e.target, k = t.id === 'druck-klasse' ? 'klasse' : t.id === 'druck-raum' ? 'raum' : null;
+    if (t.id === 'names-input') {
+      // Leeres Feld: „Namensliste importieren“ hervorheben, sonst „Liste übernehmen“.
+      var main = SP.names.mainButton(t.value);
+      $('btn-apply').classList.toggle('primary', main === 'apply');
+      $('btn-namefile').classList.toggle('primary', main === 'import');
+      return;
+    }
     if (!k) return;
     S.meta[k] = t.value.slice(0, 40); save();
     $('meta-' + k).value = S.meta[k];
