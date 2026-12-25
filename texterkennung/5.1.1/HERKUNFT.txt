@@ -1,0 +1,20 @@
+Texterkennung der Web-Fassung. Unverändert aus den npm-Paketen übernommen am 25.12.2026.
+Am selben Tag byteweise gleich mit dem, was die Seite bis dahin von jsDelivr lud
+(verglichen: worker.min.js, tesseract-core-simd-lstm.wasm.js, deu.traineddata.gz).
+
+Datei                              Paket
+worker.min.js                      tesseract.js 5.1.1 (Apache-2.0)
+tesseract-core-simd-lstm.wasm.js   tesseract.js-core 5.1.1 (Apache-2.0)
+tesseract-core-lstm.wasm.js        tesseract.js-core 5.1.1, für Geräte ohne SIMD
+deu.traineddata.gz                 @tesseract.js-data/deu 1.0.0, 4.0.0_best_int (Paket: MIT)
+eng.traineddata.gz                 @tesseract.js-data/eng 1.0.0, 4.0.0_best_int (Paket: MIT)
+Den Paketen mit den Sprachdaten liegt kein eigener Lizenztext bei.
+
+npm-Prüfsummen der Pakete:
+tesseract.js 5.1.1        sha512-lzVl/Ar3P3zhpUT31NjqeCo1f+D5+YfpZ5J62eo2S14QNVOmHBTtbchHm/YAbOOOzCegFnKf4B3Qih9LuldcYQ==
+tesseract.js-core 5.1.1   sha512-KX3bYSU5iGcO1XJa+QGPbi+Zjo2qq6eBhNjSGR5E5q0JtzkoipJKOUQD7ph8kFyteCEfEQ0maWLu8MCXtvX5uQ==
+data/deu 1.0.0            sha512-3ter1p2gFAiCd5CMC+PodZ9YY2UDomkKj+ytlKeeZqOUmhLx1SDnYPf5zog0g5MBbxYveW+8omI3PUflqHfZ4Q==
+data/eng 1.0.0            sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==
+
+Die Prüfsummen der einzelnen Dateien stehen in src/texterkennung.js. Nichts hier ändern: Der Browser verwirft
+veränderte Dateien. Der Ordner gehört vollständig ins öffentliche Repo, an dieselbe Stelle neben sitzplan.html.

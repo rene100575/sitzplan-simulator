@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HjYieIvWb5YuVGVh2jDno26EGo1s6ZOkrCGBs+pcD3g=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src https://rene100575.github.io/sitzplan-simulator/texterkennung/5.1.1/; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sitzplan-Simulator</title>
@@ -308,12 +309,12 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   <button id="btn-load" type="button" data-t="Öffnen" data-t-title="Öffnet eine gespeicherte Klassen- oder Raumdatei" title="Öffnet eine gespeicherte Klassen- oder Raumdatei">Öffnen</button>
   <button id="btn-lang" type="button" class="lang">EN</button>
   <button id="btn-help" type="button" data-t="Hilfe">Hilfe</button>
-  <input id="file-load" type="file" accept=".json,application/json" hidden>
-  <input id="file-room" type="file" accept=".json,application/json" hidden>
+  <input id="file-load" type="file" accept=".json,.sitzplan,application/json" hidden>
+  <input id="file-room" type="file" accept=".json,.sitzplan,application/json" hidden>
 </header>
 <nav class="steps no-print" id="steps"></nav>
 <main id="panel" class="no-print"></main>
-<footer class="foot no-print">© 2026 <span data-t="Sitzplan-Simulator">Sitzplan-Simulator</span> · <span data-t="Kontakt:">Kontakt:</span> <a href="mailto:rene.hoffmann@paderborn.com">rene.hoffmann@paderborn.com</a></footer>
+<footer class="foot no-print">© 2026 <span data-t="Sitzplan-Simulator">Sitzplan-Simulator</span> · <span data-t="Kontakt:">Kontakt:</span> <a href="mailto:rene.hoffmann@paderborn.com">rene.hoffmann@paderborn.com</a> · <a href="https://rene100575.github.io/sitzplan-simulator/datenschutz.html" target="_blank" rel="noopener" data-t="Datenschutz">Datenschutz</a></footer>
 <div id="toast" class="toast no-print" hidden></div>
 <div id="print-sheet"></div>
 <script>
@@ -337,6 +338,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'Raum öffnen': 'Open room',
     'Hilfe': 'Help',
     'Kontakt:': 'Contact:',
+    'Datenschutz': 'Privacy',
     'Namen': 'Names',
     'Regeln': 'Rules',
     'Vorschlag': 'Seating',
@@ -602,7 +604,25 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'Wird entschlüsselt …': 'Decrypting …',
     'Diese Datei ist verschlüsselt. Bitte das Passwort eingeben, mit dem sie gespeichert wurde.': 'This file is encrypted. Please enter the password it was saved with.',
     'Das Passwort stimmt nicht (oder die Datei wurde verändert).': 'The password is wrong (or the file was changed).',
-    'Die Datei ist beschädigt.': 'The file is damaged.'
+    'Die Datei ist beschädigt.': 'The file is damaged.',
+
+    // Korrekturen der Web-Fassung
+    'Letzte Änderung am Vorschlag rückgängig machen (Strg+Z)': 'Undo the last change to the seating (Ctrl+Z)',
+    'Diese Datei lässt sich nicht verschlüsseln. Darin stehen Schülernamen, die jeder ohne Passwort lesen kann. Bitte nur an einem sicheren Ort ablegen.': 'This file cannot be encrypted. It contains student names that anyone can read without a password. Please keep it in a safe place only.',
+    'Die gespeicherten Räume ließen sich nicht lesen. Sie wurden beiseitegelegt.': 'The stored rooms could not be read. They were set aside.',
+    'Die gespeicherte Klasse ließ sich nicht lesen. Sie wurde beiseitegelegt.': 'The stored class could not be read. It was set aside.',
+    'Als Datei sichern': 'Save as file',
+    'Verwerfen': 'Discard',
+    'Diesen unlesbaren Stand löschen? Das lässt sich nicht rückgängig machen.': 'Delete this unreadable data? This cannot be undone.',
+    '„{neu}“ steht neu in der Liste, „{alt}“ fehlt. Ist das dieselbe Person? „OK“ behält Regeln, Platz und Geschlecht.': '“{neu}” is new in the list and “{alt}” is missing. Is this the same person? “OK” keeps rules, seat and gender.',
+    'Diese Datei stammt aus der App für iPhone, iPad oder Android und lässt sich nur dort öffnen. Es wurde nichts geändert.': 'This file comes from the app for iPhone, iPad or Android and can only be opened there. Nothing was changed.',
+
+    // Regel „weit auseinander“
+    'weit auseinander': 'far apart',
+    '{a} und {b} sollen weit auseinander sitzen, sitzen aber nebeneinander.': '{a} and {b} should sit far apart but are next to each other.',
+    '{a} und {b} sitzen nicht weit genug auseinander.': '{a} and {b} are not sitting far enough apart.',
+    'Wer weit auseinander sitzen soll, sitzt weit auseinander.': 'Everyone who should sit far apart does so.',
+    'Alle {n} Paare mit „weit auseinander“ sitzen weit auseinander.': 'All {n} “far apart” pairs are sitting far apart.'
   };
 
   function fill(s, v) {
@@ -638,7 +658,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
 
   var m =
     'aaron adam adrian ahmed ahmet albert aleksander alessandro alex alexander alexandros alfred ali amir anas andre andreas anton antonio arda arian armin arne arthur artur aurel axel ' +
-    'baran bastian ben benedikt benjamin bennet benno bernd bernhard berkay bilal bjarne bjoern björn bruno burak ' +
+    'baran bastian ben benedikt benjamin bennet benno bernd bernhard berkay bilal bjarne björn bruno burak ' +
     'can carl carlo carlos caspar cem christian christoph christopher clemens colin constantin cornelius ' +
     'damian daniel dario darius david deniz dennis diego dirk dominic dominik dustin ' +
     'eduard elias eliah elijah emanuel emil emilian emilio emin emir emre enes enno eren eric erik ernst erwin eymen ' +
@@ -651,7 +671,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'lars lasse laurenz laurin leander lenn lennard lennart lenny leo leon leonard leonardo leonhard leopold levi levin liam lian linus lion lorenz louis lucas luis luka lukas lutz ' +
     'maddox mads magnus mahmoud malik malte manuel marc marcel marco marcus marek mario marius mark marko markus marlon marten martin marvin mateo mathis matheo mathias mats matteo matthias matti mattis max maxim maximilian mehmet melvin merlin mert michael miguel milan milo miran mohamed mohammed mohammad moritz muhammed muhammad murat mustafa ' +
     'nathan nathanael nelio nevio nick niclas nico nicolas niels niklas nikolai nikolas nikolaus nils noah-elias noel norbert ' +
-    'oemer ömer ole oliver olli omar onur oscar oskar otto ' +
+    'ömer ole oliver olli omar onur oscar oskar otto ' +
     'pablo pascal patrick paul pepe peter phil philip philipp piet pius ' +
     'rafael raphael rasmus rayan reinhard rene richard rico robert robin-luca roland roman ruben rudolf ryan ' +
     'said salih samir samuel santiago sebastian selim semih silas simon stefan steffen stephan sven ' +
@@ -659,6 +679,15 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'umut uwe valentin victor viktor vincent vinzenz vitus volker ' +
     'walter werner wilhelm willi william wolfgang ' +
     'xaver yannic yannick yannik yannis yasin yunus yusuf zacharias';
+  // Mit Umlaut oder anderen Sonderzeichen
+  var mZeichen =
+    'asbjörn börge börje göran gösta götz günter günther jöran jörg jörgen jörk jörn jürg jürgen jürn köbi lüder pär rüdiger söhnke sönke sören thorbjörn tönjes tönnies torbjörn ' +
+    'altuğ aydın barış buğra bülent coşkun cüneyt çağatay çağlar çağrı çetin çınar dinçer doğan doğukan erdinç erdoğan ertuğrul göktuğ göktürk gökay gökhan görkem gültekin gündüz güney güray gürkan gürol gürsel güven ' +
+    'hakkı hıdır hızır hüsamettin hüseyin hüsnü ihsan ilhan ilker kazım kürşad kürşat lütfi lütfü mücahit münir mürsel müslim müslüm nazım oğuz oğuzhan orçun önder öner özcan özdemir özer özhan özkan rıza rüstem rüştü rüzgar ' +
+    'sadık savaş sıtkı sırrı süleyman şaban şahin şakir şemsettin şenol şeref şerif şevket şükrü taşkın tuğkan tuğrul tunç tunçay tümer türker uğur ümit ünal ünsal üzeyir yağız yalçın yaşar yıldırım yılmaz yiğit yücel ' +
+    'aimé andrés aurélien benoît cédric clément françois gaël gérard grégoire grégory hervé jérémie jérôme jesús joão josé léandre loïc maël mickaël noé rémi rémy sébastien simão stéphane théodore timothée ' +
+    'ákos aleš áron bálint balázs bogusław bolesław boško božidar bronisław cătălin czesław dragiša đorđe františek gábor györgy ionuț jános jarosław jiří józef józsef lászló luděk łukasz márton matěj máté matúš michał miloš mirosław nebojša ondřej ' +
+    'paweł przemysław radosław rafał răzvan siniša sławomir stanisław štěpán tamás uroš václav vojtěch wiesław władysław zdeněk zdzisław zoltán žarko željko živko';
 
   var w =
     'aaliyah ada adele adriana agnes aileen aische alba aleksandra alessia alexandra alexia alice alicia alina alisa aliya alma almira alva amalia amanda amelia amelie amina amira amy ana anastasia andrea anett angela angelina anika anita anja anke ann anna annabell annabelle anne annelie anni annie annika antonia ariana aurelia aurora ava aya ayla aylin ayse azra ' +
@@ -682,6 +711,13 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'tabea talia tamara tanja tara tessa thea theresa therese tilda tina tuana ' +
     'ulrike ursula valentina valeria valerie vanessa vera verena veronika victoria viktoria viola violetta vivien vivienne ' +
     'wiebke wilma yara yasemin yasmin yuna zehra zeynep zoe zoey zoé';
+  var wZeichen =
+    'ännchen änne bärbel bärbl brünhild brünhilde dörte dörthe fränzi jördis käte kätchen käthchen käthe käthi märta märtha röschen rösli wübke ' +
+    'aslı aslıhan ayça ayçe aygül ayşegül ayşen ayşenur ayşin aytül bengü betül birgül büşra çağla çiğdem çilem çisem dilşah dürdane gönül gül gülay gülbahar gülçin güldane gülden güler güleser gülistan gülizar güllü gülnur gülsen gülseren gülsüm gülşah gülşen gülten ' +
+    'hülya hüsniye ışıl idil ilknur inci ipek irem kübra müberra müge müjde müjgan münevver münire mürüvvet müzeyyen nazlı nilgün nilüfer nurgül öykü övgü özge özgül özlem öznur özüm rümeysa rüveyda rüya sıla songül sümeyra sümeyye süreyya ' +
+    'şebnem şehriban şengül şenay şennur şerife şevval şeyda şeyma şirin şule şükran şükriye tuğba tuğçe tülay tülin türkan ülker ümmü ümmühan ümran ünzile yağmur yıldız zübeyde zühal zühre zülal züleyha zülfiye zümra zümrüt ' +
+    'aimée anaïs aurélie begoña cécile chloé chloë clémence clémentine désirée élise élodie éloïse françoise gaëlle geneviève héloïse joëlle maëlle maïté michèle noëlle noémie océane raphaëlle solène véronique zélie zoë ' +
+    'alžběta anežka boglárka bożena božena cătălina đurđica elżbieta erzsébet grażyna ildikó jázmin kateřina łucja mădălina małgorzata réka růžena snežana stanisława ștefania tünde wiesława zdeňka žaneta željka zsófia';
 
   // Mehrdeutige Namen: Wahrscheinlichkeit für männlich in Prozent (Schätzwerte für Deutschland).
   var unsicher = {
@@ -696,13 +732,49 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     lior: 85, mani: 80, marlin: 55, marlon: 95, merle: 6, mica: 60, milan: 94, nour: 30, nuri: 85,
     pascale: 15, rene: 92, renee: 8, sidney: 50, taylor: 45, ulli: 70, uli: 75, yael: 15, zoe: 4
   };
+  var unsicherZeichen = {
+    andree: 70, daniele: 60, 'danièle': 0, 'gökçe': 15, 'gökçen': 15, 'gülcan': 15, 'günay': 45, 'güneş': 15, 'ışık': 50, ilkay: 70, isa: 50,
+    'noé': 85, 'ömür': 50, 'özden': 20, 'özgen': 45, 'özgür': 92, 'saša': 85, 'şafak': 65, tunde: 50, 'türkay': 80, 'ülkü': 25, 'yüksel': 50
+  };
+
+  // Viele dieser Vornamen stehen in Klassenlisten auch als Nachname („Emine Yiğit“, „Jens Tönnies“). Sie verraten nur das
+  // Geschlecht. Wo in der Zeile der Vorname steht, sagen nur diese hier: Als Nachnamen kommen sie so gut wie nicht vor.
+  var nurVorname =
+    'asbjörn börge börje göran gösta jöran jörg jörgen jörk jörn jürg jürgen jürn pär söhnke sönke sören thorbjörn torbjörn bülent cüneyt doğukan gökhan oğuzhan ' +
+    'aurélien cédric gaël jérémie jérôme joão loïc maël mickaël rémi sébastien stéphane bogusław bronisław czesław františek jarosław jiří łukasz mirosław ondřej przemysław radosław rafał sławomir stanisław vojtěch wiesław władysław zdeněk zdzisław ' +
+    'ännchen änne bärbel bärbl brünhild brünhilde dörte dörthe fränzi jördis käte kätchen käthchen käthe käthi märta märtha wübke ' +
+    'aslıhan ayşe ayşegül ayşenur betül büşra hülya ilknur kübra müge müjde müjgan münire müzeyyen nilgün nilüfer nurgül özge özlem rümeysa sümeyra sümeyye şebnem şehriban şeyda şeyma şule şükran şükriye tuğba tuğçe tülay tülin zübeyde zühal zühre züleyha ' +
+    'anaïs aurélie begoña cécile chloé chloë clémence désirée élise élodie éloïse françoise gaëlle geneviève héloïse joëlle maëlle michèle noémie raphaëlle solène véronique zoë ' +
+    'alžběta anežka bożena božena cătălina đurđica elżbieta erzsébet grażyna ildikó kateřina łucja mădălina małgorzata růžena snežana stanisława ștefania tünde wiesława zdeňka žaneta željka zsófia';
 
   var map = {};
+  var auchNachname = {}, eigene;
   m.split(/\s+/).forEach(function (n) { if (n) map[n] = 100; });
   w.split(/\s+/).forEach(function (n) { if (n) map[n] = 0; });
   Object.keys(unsicher).forEach(function (n) { map[n] = unsicher[n]; });
+  mZeichen.split(/\s+/).forEach(function (n) { map[n] = 100; auchNachname[n] = true; });
+  wZeichen.split(/\s+/).forEach(function (n) { map[n] = 0; auchNachname[n] = true; });
+  Object.keys(unsicherZeichen).forEach(function (n) { map[n] = unsicherZeichen[n]; auchNachname[n] = true; });
+  nurVorname.split(/\s+/).forEach(function (n) { delete auchNachname[n]; });
 
-  SP.namedata = { map: map };
+  // Buchstaben ohne Punkte, Häkchen und Striche: „Jörg“ -> „jorg“, „Işıl“ -> „isil“, „Søren“ -> „soren“
+  var EINZELN = { 'ı': 'i', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' };
+  function schlicht(n) { return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ıøłđðæœß]/g, function (c) { return EINZELN[c]; }); }
+  // Umlaute ausgeschrieben: „Jörg“ -> „joerg“
+  var LANG = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'å': 'aa', 'ø': 'oe' };
+  function ausgeschrieben(n) { return schlicht(n.replace(/[äöüåø]/g, function (c) { return LANG[c]; })); }
+
+  // Beide Schreibweisen gelten mit, außer es gibt dafür schon einen eigenen Eintrag („Michele“ ist nicht „Michèle“).
+  eigene = Object.keys(map);
+  eigene.forEach(function (n) {
+    [ausgeschrieben(n), schlicht(n)].forEach(function (v) {
+      if (Object.prototype.hasOwnProperty.call(map, v)) return;
+      map[v] = map[n];
+      if (auchNachname[n]) auchNachname[v] = true;
+    });
+  });
+
+  SP.namedata = { map: map, auchNachname: auchNachname, schlicht: schlicht };
   if (typeof module !== 'undefined') module.exports = SP.namedata;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -715,16 +787,19 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return String(s || '').toLowerCase().trim();
   }
 
+  function hat(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  // Der Eintrag, unter dem ein Vorname in der Liste steht. Bei „René-Pascal“ zählt der erste Teil.
+  // NFC: Text vom Mac kommt mit zerlegten Umlauten an (o und Punkte als zwei Zeichen).
+  function eintrag(vorname) {
+    var map = SP.namedata.map, key = norm(vorname).normalize('NFC'), da = null;
+    [key, key.split(/[-\s]/)[0]].some(function (n) {
+      return [n, SP.namedata.schlicht(n)].some(function (k) { if (k && hat(map, k)) da = k; return da != null; });
+    });
+    return da;
+  }
   function lookup(vorname) {
-    var map = SP.namedata.map;
-    var key = norm(vorname);
-    if (!key) return undefined;
-    if (map[key] !== undefined) return map[key];
-    var plain = key.normalize('NFD').replace(/[̀-ͯ]/g, '');
-    if (map[plain] !== undefined) return map[plain];
-    var first = key.split(/[-\s]/)[0];
-    if (first !== key && map[first] !== undefined) return map[first];
-    return undefined;
+    var k = eintrag(vorname);
+    return k == null ? undefined : SP.namedata.map[k];
   }
 
   // -> {g: 'm'|'w'|null, p: Sicherheit in Prozent (0 = unbekannt)}
@@ -734,12 +809,18 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return pm >= 50 ? { g: 'm', p: pm } : { g: 'w', p: 100 - pm };
   }
 
+  // Sicher ein Vorname? „Günther“ oder „Yıldız“ stehen in Klassenlisten auch als Nachname und zählen hier nicht.
   function isKnown(token) {
-    return lookup(token) !== undefined;
+    var k = eintrag(token);
+    return k != null && !hat(SP.namedata.auchNachname, k);
   }
 
   // Ein Name pro Zeile. Erkennt "Vorname Nachname", "Nachname, Vorname", Nummerierung und Tabulatoren.
   function parseNames(text) {
+    return zeilen(text).map(function (z) { return { vorname: z.vorname, nachname: z.nachname }; });
+  }
+  // Wie parseNames, dazu die gesäuberte Zeile.
+  function zeilen(text) {
     var out = [];
     String(text || '').split(/\r?\n/).forEach(function (raw) {
       var line = raw.replace(/\t+/g, ' ').replace(/^\s*\d+\s*[.)\-:]?\s+/, '').replace(/\s+/g, ' ').trim();
@@ -749,7 +830,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       if (line.indexOf(',') >= 0) {
         var parts = line.split(',');
         nachname = parts[0].trim();
-        vorname = parts.slice(1).join(' ').trim();
+        vorname = parts.slice(1).join(' ').replace(/\s+/g, ' ').trim();
         if (!vorname) { vorname = nachname; nachname = ''; }
       } else {
         var t = line.split(' ');
@@ -762,20 +843,50 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
           nachname = t.slice(1).join(' ');
         }
       }
-      out.push({ vorname: vorname, nachname: nachname });
+      out.push({ vorname: vorname, nachname: nachname, zeile: line });
+    });
+    return out;
+  }
+
+  // Wo hört der Vorname auf? Steht kein Komma in der Zeile, gilt die Trennung, die bei dieser Person schon da ist:
+  // Aus „Anna Lena | Meier“ und der Zeile „Anna Lena Maier“ wird „Anna Lena | Maier“, nicht „Anna | Lena Maier“.
+  function trennen(alt, z) {
+    var neu = { vorname: z.vorname, nachname: z.nachname }, v = fullName({ vorname: alt.vorname || '' }), n = fullName({ vorname: alt.nachname || '' }), voll = fullName(alt), l = z.zeile;
+    if (l.indexOf(',') >= 0 || !n) return neu;
+    if (norm(l) === norm(voll) && l.length === voll.length) return { vorname: l.slice(0, v.length).trim(), nachname: l.slice(v.length).trim() };
+    if (norm(l).indexOf(norm(v) + ' ') === 0) return { vorname: l.slice(0, v.length), nachname: l.slice(v.length).trim() };
+    if (norm(l).slice(-n.length - 1) === ' ' + norm(n)) return { vorname: l.slice(0, -n.length).trim(), nachname: l.slice(-n.length) };
+    return neu;
+  }
+
+  // Zeilen den vorhandenen Personen zuordnen, jede höchstens einmal. Zuerst zählt die ganze Zeile, wie sie im Textfeld
+  // steht, dann der gelesene Name. -> [{vorname, nachname, zeile, alt: Person oder null}]
+  function zuordnen(alte, text) {
+    var pool = Object.create(null), out = zeilen(text);
+    (alte || []).forEach(function (s) { var k = norm(fullName(s)); (pool[k] = pool[k] || []).push(s); });
+    [function (z) { return z.zeile; }, fullName].forEach(function (name) {
+      out.forEach(function (z) {
+        var l = z.alt ? null : pool[norm(name(z))];
+        if (l && l.length) z.alt = l.shift();
+      });
+    });
+    out.forEach(function (z) {
+      z.alt = z.alt || null;
+      if (!z.alt) return;
+      var t = trennen(z.alt, z); z.vorname = t.vorname; z.nachname = t.nachname;
     });
     return out;
   }
 
   function fullName(s) {
-    return (s.vorname + ' ' + (s.nachname || '')).trim();
+    return (s.vorname + ' ' + (s.nachname || '')).replace(/\s+/g, ' ').trim();
   }
 
   // Kurzname für Plätze und Tabelle: der Vorname. Gibt es den Vornamen mehrmals, kommen so viele
   // Anfangsbuchstaben des Nachnamens dazu, bis der Name eindeutig ist („Anna Bec.“, „Anna Ber.“, „Anna S.“).
   // Ist auch das nicht eindeutig (gleicher oder fehlender Nachname), steht der ganze Name da.
   function displayNames(students) {
-    var groups = {};
+    var groups = Object.create(null);
     students.forEach(function (s) { var k = norm(s.vorname); (groups[k] = groups[k] || []).push(s); });
     var names = {};
     Object.keys(groups).forEach(function (k) {
@@ -789,7 +900,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
         names[s.id] = s.vorname + ' ' + nn.slice(0, len) + (len < nn.length ? '.' : '');
       });
     });
-    var seen = {};
+    var seen = Object.create(null);
     students.forEach(function (s) { seen[names[s.id]] = (seen[names[s.id]] || 0) + 1; });
     students.forEach(function (s) { if (seen[names[s.id]] > 1) names[s.id] = fullName(s); });
     return names;
@@ -798,17 +909,56 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   // Neue Liste übernehmen, ohne Handänderungen und Regeln bestehender Schüler zu verlieren.
   // -> neue Schülerliste; vorhandene Schüler behalten ihre id.
   function mergeStudents(alt, parsed, nextId) {
-    var pool = {};
+    var pool = Object.create(null), da = parsed.map(function (p) { return p.alt; });
     (alt || []).forEach(function (s) {
+      if (da.indexOf(s) >= 0) return;
       var k = norm(fullName(s));
       (pool[k] = pool[k] || []).push(s);
     });
     return parsed.map(function (p) {
+      if (p.alt) { p.alt.vorname = p.vorname; p.alt.nachname = p.nachname; return p.alt; }
       var k = norm(fullName(p));
       if (pool[k] && pool[k].length) return pool[k].shift();
       var g = guessGender(p.vorname);
       return { id: nextId(), vorname: p.vorname, nachname: p.nachname, g: g.g, p: g.p, manual: false, vorne: false };
     });
+  }
+
+  // Wie viele Buchstaben muss man einfügen, löschen oder ersetzen? (Levenshtein, bricht über max ab)
+  function abstand(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  // Ist das wahrscheinlich dasselbe Kind? Kleiner = ähnlicher, null = nein.
+  function unterschied(a, b) {
+    var va = norm(a.vorname), na = norm(a.nachname), vb = norm(b.vorname), nb = norm(b.nachname);
+    if (na && nb && va === nb && na === vb) return 0; // Vor- und Nachname vertauscht
+    if (va && va === vb && !na !== !nb) return 3;     // Nachname ergänzt oder weggelassen
+    var x = (va + ' ' + na).trim(), y = (vb + ' ' + nb).trim(), len = Math.min(x.length, y.length);
+    var max = len <= 4 ? 0 : len <= 7 ? 1 : 2, d = abstand(x, y, max);
+    return d <= max ? d : null;
+  }
+
+  // Verschwundene und neue Namen einander zuordnen, das ähnlichste Paar zuerst, jedes Kind höchstens einmal.
+  // -> [{alt, neu}] in der Reihenfolge der alten Liste
+  function similar(alte, neue) {
+    var kand = [], out = [], weg = [], da = [];
+    (alte || []).forEach(function (a, i) {
+      (neue || []).forEach(function (b, j) { var d = unterschied(a, b); if (d != null) kand.push({ i: i, j: j, d: d }); });
+    });
+    kand.sort(function (p, q) { return p.d - q.d || p.i - q.i || p.j - q.j; }).forEach(function (k) {
+      if (weg[k.i] || da[k.j]) return;
+      weg[k.i] = da[k.j] = true; out.push(k);
+    });
+    return out.sort(function (p, q) { return p.i - q.i; }).map(function (k) { return { alt: alte[k.i], neu: neue[k.j] }; });
   }
 
   // Für die Anzeige: unsicherste Schätzung zuerst (unbekannt, dann niedrigster Prozentwert),
@@ -823,8 +973,9 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   // Namen eines Schülers ändern. Leerer Text -> false (nichts geändert).
   // Hat niemand das Geschlecht von Hand gesetzt, wird es zum neuen Vornamen neu geschätzt.
   function rename(s, text) {
-    var p = parseNames(String(text || '').split(/\r?\n/)[0])[0];
+    var z = zeilen(String(text || '').split(/\r?\n/)[0])[0], p = z && trennen(s, z);
     if (!p) return false;
+    if (p.vorname === s.vorname && p.nachname === s.nachname) return true;
     s.vorname = p.vorname; s.nachname = p.nachname;
     if (!s.manual) { var g = guessGender(p.vorname); s.g = g.g; s.p = g.p; }
     return true;
@@ -865,7 +1016,16 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   // Welcher Knopf unter dem Textfeld hervorgehoben wird: leer → importieren, sonst übernehmen.
   function mainButton(text) { return String(text || '').trim() ? 'apply' : 'import'; }
 
-  SP.names = { mainButton: mainButton, fileKind: fileKind, textFileLines: textFileLines, rename: rename, byUncertainty: byUncertainty, guessGender: guessGender, parseNames: parseNames, displayNames: displayNames, mergeStudents: mergeStudents, fullName: fullName };
+  // Erfundene Beispielklasse
+  var BEISPIEL = [
+    'Anna Becker', 'Ben Krüger', 'Kim Sommer', 'Leon Aydin', 'Mia Hoffmann', 'Noah Petersen', 'Luca Marino', 'Emil Wagner',
+    'Lena Schulz', 'Tom Fischer', 'Sara Yilmaz', 'Paul Weber', 'Ida Neumann', 'Jan Koch', 'Emma Richter', 'Felix Wolf',
+    'Laura Klein', 'Max Schröder', 'Sophie Braun', 'Jonas Zimmermann', 'Hannah Hartmann', 'Elias Lange', 'Lina Werner',
+    'David Krause', 'Marie Lehmann', 'Finn Schmitt', 'Clara Meier', 'Moritz König', 'Greta Albrecht', 'Oskar Brandt',
+    'Elif Demir', 'Theo Sandmann', 'Nele Vogt', 'Julian Peters'
+  ];
+
+  SP.names = { BEISPIEL: BEISPIEL, similar: similar, mainButton: mainButton, fileKind: fileKind, textFileLines: textFileLines, rename: rename, byUncertainty: byUncertainty, guessGender: guessGender, parseNames: parseNames, zuordnen: zuordnen, trennen: trennen, displayNames: displayNames, mergeStudents: mergeStudents, fullName: fullName };
   if (typeof module !== 'undefined') module.exports = SP.names;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -878,20 +1038,228 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   function horiz(t) { return !(t.rot === 90 || t.rot === 270); }
   function cleanRot(r) { return r === 90 || r === 180 || r === 270 ? r : 0; }
 
+  // n = Plätze je Seite, sd = besetzte Seiten (2 = Gruppentisch, man sitzt sich gegenüber).
+  function sides(t) { return t.sd === 2 ? 2 : 1; }
+  function size(t) { return horiz(t) ? { w: t.n, h: sides(t) } : { w: sides(t), h: t.n }; }
+  // Nächste Drehung im Uhrzeigersinn. Ein Gruppentisch sieht um 180° gedreht gleich aus: nur quer und längs.
+  function nextRot(t) { return sides(t) === 2 ? (horiz(t) ? 90 : 0) : (cleanRot(t.rot) + 90) % 360; }
+
+  // Platznummern: 0 bis n-1 auf der oberen (längs: linken) Seite, n bis 2n-1 gegenüber, jeweils von links (oben).
+  // Diese Nummern stehen in gespeicherten Klassen und dürfen sich nicht ändern.
   function seatsOf(tables) {
     var seats = [];
     (tables || []).forEach(function (t) {
-      for (var i = 0; i < t.n; i++) {
+      for (var i = 0; i < t.n * sides(t); i++) {
+        var lang = i % t.n, quer = Math.floor(i / t.n);
         seats.push({
           id: t.id + ':' + i,
           tableId: t.id,
           rot: horiz(t) ? 0 : 90,
-          x: t.x + (horiz(t) ? i : 0) + 0.5,
-          y: t.y + (horiz(t) ? 0 : i) + 0.5
+          x: t.x + (horiz(t) ? lang : quer) + 0.5,
+          y: t.y + (horiz(t) ? quer : lang) + 0.5
         });
       }
     });
     return seats;
+  }
+
+  // Abstand zweier Plätze in Platzbreiten (Luftlinie von Mitte zu Mitte).
+  function distance(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
+
+  // Überdecken sich Plätze verschiedener Tische?
+  function overlaps(tables) {
+    var seats = seatsOf(tables);
+    for (var i = 0; i < seats.length; i++)
+      for (var j = i + 1; j < seats.length; j++)
+        if (seats[i].tableId !== seats[j].tableId && Math.abs(seats[i].x - seats[j].x) < 0.95 && Math.abs(seats[i].y - seats[j].y) < 0.95) return true;
+    return false;
+  }
+
+  // ---------- Einrasten ----------
+  var NAH = 0.45, SEITE = 0.45, WEIT = 2.5;
+  function abstand(ax, ay, bx, by) { return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
+  // Decken sich zwei Rechtecke um mehr als eine Haaresbreite? (Dieselbe Grenze wie overlaps.)
+  function deckt(a, b) { return Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.05 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.05; }
+  function flaeche(t, dx, dy) { var g = size(t); return { x: t.x + (dx || 0), y: t.y + (dy || 0), w: g.w, h: g.h }; }
+  function trifft(mit, flaechen, dx, dy) {
+    return mit.some(function (m) { var r = flaeche(m, dx, dy); return flaechen.some(function (f) { return deckt(r, f); }); });
+  }
+  // Sitzt nach dem Verschieben jemand der Tische mit neben jemandem der Tische fest?
+  function haengt(mit, fest, dx, dy) {
+    return mit.some(function (m) {
+      var r = flaeche(m, dx, dy), nah = fest.filter(function (f) { return deckt({ x: r.x - 1, y: r.y - 1, w: r.w + 2, h: r.h + 2 }, flaeche(f)); });
+      if (!nah.length) return false;
+      var a = seatsOf([Object.assign({}, m, { x: r.x, y: r.y })]), b = seatsOf(nah);
+      return a.some(function (s) { return b.some(function (q) { return areNeighbors(s, q); }); });
+    });
+  }
+  // Alle Verschiebungen, nach denen einer der Tische mit bündig an einem der Tische fest liegt, um ganze Plätze versetzt.
+  // spalt und seite: wie weit es von dx/dy bis dorthin ist, quer zur gemeinsamen Kante und an ihr entlang.
+  function buendig(mit, fest, dx, dy) {
+    var da = {}, out = [];
+    mit.forEach(function (m) {
+      var g = size(m);
+      fest.forEach(function (f) {
+        var h = size(f), i, dazu = function (x, y, quer) {
+          var ux = x - m.x, uy = y - m.y, k = (quer ? 'q' : 'l') + ux.toFixed(3) + '/' + uy.toFixed(3);
+          if (da[k]) return;
+          da[k] = true;
+          out.push({ dx: ux, dy: uy, d: abstand(ux, uy, dx, dy), spalt: Math.abs(quer ? ux - dx : uy - dy), seite: Math.abs(quer ? uy - dy : ux - dx) });
+        };
+        for (i = 1 - g.h; i < h.h; i++) { dazu(f.x + h.w, f.y + i, true); dazu(f.x - g.w, f.y + i, true); }
+        for (i = 1 - g.w; i < h.w; i++) { dazu(f.x + i, f.y + h.h, false); dazu(f.x + i, f.y - g.h, false); }
+      });
+    });
+    return out;
+  }
+
+  // Wohin rutschen die Tische ids, wenn man sie um dx/dy zieht? Gerechnet wird mit der genauen Stelle, nicht mit dem Raster:
+  // Liegt ein Tisch knapp neben einem anderen oder auf ihm, schließt er bündig an, Platz neben Platz.
+  // Sonst gilt das halbe Raster. genau: nur das Raster, für schrittweises Schieben.
+  // meiden: Rechtecke von Tafel und Pult, auf die kein Tisch von allein rutschen soll.
+  // -> {dx, dy} oder null, wenn dort nichts frei ist
+  function andocken(tables, ids, dx, dy, genau, meiden) {
+    var mit = tables.filter(function (t) { return ids.indexOf(t.id) >= 0; }), fest = tables.filter(function (t) { return ids.indexOf(t.id) < 0; });
+    if (!mit.length) return null;
+    var minX = Math.min.apply(null, mit.map(function (t) { return t.x; })), minY = Math.min.apply(null, mit.map(function (t) { return t.y; }));
+    var maxX = Math.max.apply(null, mit.map(function (t) { return t.x; })), maxY = Math.max.apply(null, mit.map(function (t) { return t.y; }));
+    var grenze = function (v, lo, hi) { return Math.min(200 - hi, Math.max(-lo, v)); };
+    dx = grenze(dx, minX, maxX); dy = grenze(dy, minY, maxY);
+    var imRaum = function (s) { return minX + s.dx >= -1e-9 && minY + s.dy >= -1e-9 && maxX + s.dx <= 200 && maxY + s.dy <= 200; };
+    var runde = function (v) { return Math.round(v * 2) / 2; }, steht = fest.map(function (t) { return flaeche(t); });
+    var raster = { dx: runde(minX + dx) - minX, dy: runde(minY + dy) - minY }, frei = !trifft(mit, steht, raster.dx, raster.dy);
+    if (genau) return frei ? raster : null;
+    // Wer selbst auf das Pult zieht, darf das. Nur von allein rutscht nichts dorthin.
+    var schon = frei && trifft(mit, meiden || [], raster.dx, raster.dy), gut = null;
+    buendig(mit, fest, dx, dy)
+      .filter(function (s) { return (frei ? s.spalt <= NAH && s.seite <= SEITE : s.d <= WEIT) && imRaum(s); })
+      .sort(function (a, b) { return a.d - b.d; })
+      .some(function (s) {
+        if (gut && s.d >= gut.wert) return true;
+        if (trifft(mit, steht, s.dx, s.dy)) return false;
+        var imWeg = !schon && trifft(mit, meiden || [], s.dx, s.dy);
+        if (imWeg && frei) return false;
+        // Fast gleich weit: lieber dorthin, wo die Plätze danach nebeneinander sind.
+        var wert = s.d + (imWeg ? 1 : 0) + (haengt(mit, fest, s.dx, s.dy) ? 0 : 0.25);
+        if (!gut || wert < gut.wert) gut = { dx: s.dx, dy: s.dy, wert: wert };
+        return false;
+      });
+    return gut ? { dx: gut.dx, dy: gut.dy } : frei ? raster : null;
+  }
+
+  // Tisch 90° im Uhrzeigersinn um seine Mitte drehen, damit er unter dem Finger bleibt. War er mit einem Nachbarn verbunden,
+  // rückt er wieder bündig an ihn heran. Ist kein Platz, rückt er an die nächste freie Stelle.
+  // merk: Rückgabe der vorigen Drehung. Steht der Tisch noch so da, wird weiter um die erste Mitte gedreht:
+  // Nach viermal Drehen steht er damit immer wieder am Anfang, auch wenn er zwischendurch ausweichen musste.
+  // -> {tisch, merk} oder null
+  function drehen(tables, id, merk) {
+    var alt = tables.filter(function (t) { return t.id === id; })[0];
+    if (!alt) return null;
+    var fest = tables.filter(function (t) { return t !== alt; }), g = size(alt), neu = Object.assign({}, alt, { rot: nextRot(alt) }), h = size(neu);
+    if (!merk || merk.id !== id || merk.x !== alt.x || merk.y !== alt.y || merk.rot !== alt.rot || merk.n !== alt.n)
+      merk = { id: id, n: alt.n, start: { x: alt.x, y: alt.y, rot: cleanRot(alt.rot) }, mitteX: alt.x + g.w / 2, mitteY: alt.y + g.h / 2, fest: haengt([alt], fest, 0, 0) };
+    var klemme = function (v) { return Math.min(200, Math.max(0, v)); }, steht = fest.map(function (t) { return flaeche(t); });
+    var setze = function (x, y) {
+      neu.x = x; neu.y = y;
+      return { tisch: neu, merk: Object.assign({}, merk, { x: x, y: y, rot: neu.rot }) };
+    };
+    neu.x = klemme(merk.mitteX - h.w / 2); neu.y = klemme(merk.mitteY - h.h / 2);
+    var frei = !trifft([neu], steht, 0, 0);
+    if (frei && (neu.rot === merk.start.rot || !merk.fest)) return setze(neu.x, neu.y);
+    // Gleich weit weg: lieber die Stelle, an der die Ecke oben links stehen bleibt, wie in 1.0.
+    var gut = null;
+    buendig([neu], fest, 0, 0).forEach(function (s) {
+      var x = neu.x + s.dx, y = neu.y + s.dy;
+      if (s.d > (frei ? 0.75 : 1.5) || x < -1e-9 || y < -1e-9 || x > 200 || y > 200 || trifft([neu], steht, s.dx, s.dy)) return;
+      var hat = haengt([neu], fest, s.dx, s.dy);
+      if (frei && !hat) return;
+      var wert = s.d + (hat ? 0 : 0.25) + 0.01 * abstand(x, y, merk.start.x, merk.start.y);
+      if (!gut || wert < gut.wert - 1e-9) gut = { x: x, y: y, wert: wert };
+    });
+    return gut ? setze(gut.x, gut.y) : frei ? setze(neu.x, neu.y) : null;
+  }
+
+  // ---------- Stühle (reine Zeichnung) ----------
+  // Auf welchen Seiten eines Tisches stehen die Stühle ('t' oben, 'b' unten, 'l', 'r')? Bei einer besetzten Seite
+  // bestimmt das die Drehung (0: unten, 90: links, 180: oben, 270: rechts); steht dort ein anderer Tisch, die Gegenseite.
+  var CHAIR = { 0: 'b', 90: 'l', 180: 't', 270: 'r' }, GEGEN = { t: 'b', b: 't', l: 'r', r: 'l' };
+  function chairSides(tables, t) {
+    if (sides(t) === 2) return horiz(t) ? ['t', 'b'] : ['l', 'r'];
+    var g = size(t), d = 0.35, first = CHAIR[t.rot] || 'b', order = [first, GEGEN[first]];
+    var strip = function (s) {
+      return s === 'b' ? [t.x, t.y + g.h, g.w, d] : s === 't' ? [t.x, t.y - d, g.w, d] : s === 'l' ? [t.x - d, t.y, d, g.h] : [t.x + g.w, t.y, d, g.h];
+    };
+    var frei = function (r) {
+      return !(tables || []).some(function (o) {
+        if (o === t || o.id === t.id) return false;
+        var og = size(o);
+        return r[0] < o.x + og.w - 0.01 && o.x < r[0] + r[2] - 0.01 && r[1] < o.y + og.h - 0.01 && o.y < r[1] + r[3] - 0.01;
+      });
+    };
+    for (var i = 0; i < 2; i++) if (frei(strip(order[i]))) return [order[i]];
+    return [];
+  }
+  // Rechtecke der Stühle im Raum: [{side, x, y, w, h}]
+  function chairRects(tables, t) {
+    var g = size(t), lang = 0.56, tief = 0.24, luft = 0.07, out = [];
+    chairSides(tables, t).forEach(function (s) {
+      var quer = s === 't' || s === 'b';
+      for (var i = 0; i < t.n; i++) out.push({
+        side: s,
+        x: t.x + (quer ? i + 0.5 - lang / 2 : s === 'l' ? -luft - tief : g.w + luft),
+        y: t.y + (quer ? (s === 't' ? -luft - tief : g.h + luft) : i + 0.5 - lang / 2),
+        w: quer ? lang : tief, h: quer ? tief : lang
+      });
+    });
+    return out;
+  }
+
+  // ---------- Tafel und Pult ----------
+  // board.wand sagt, an welcher Wand die Tafel hängt. Ohne Angabe (1.0) gilt nur oben/unten.
+  var WAENDE = ['oben', 'rechts', 'unten', 'links'];
+  function cleanWall(w) { return WAENDE.indexOf(w) >= 0 ? w : null; }
+  function seitlich(w) { return w === 'links' || w === 'rechts'; }
+  function boardRect(b) { var w = seitlich(b.wand) ? 0.5 : 4, h = seitlich(b.wand) ? 4 : 0.5; return { x: b.x - w / 2, y: b.y - h / 2, w: w, h: h }; }
+  function deskRect(d, wand) { var w = seitlich(wand) ? 0.8 : 2, h = seitlich(wand) ? 2 : 0.8; return { x: d.x - w / 2, y: d.y - h / 2, w: w, h: h }; }
+
+  function box(tables) {
+    var b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    (tables || []).forEach(function (t) {
+      var g = size(t);
+      b.x0 = Math.min(b.x0, t.x); b.y0 = Math.min(b.y0, t.y); b.x1 = Math.max(b.x1, t.x + g.w); b.y1 = Math.max(b.y1, t.y + g.h);
+    });
+    return b.x0 === Infinity ? { x0: 1, y0: 3, x1: 9, y1: 9 } : b;
+  }
+
+  // Tafel und Pult mittig an eine Wand stellen. Die Tische rücken gemeinsam so, dass davor drei Platzbreiten frei sind
+  // und auf den anderen Seiten eine. Die Tür wandert mit. raum: {tables, board, desk, door} -> neuer Raum, Rest unverändert.
+  function placeBoard(raum, wand) {
+    wand = cleanWall(wand) || 'oben';
+    var b = box(raum.tables), dx = (wand === 'links' ? 3 : 1) - b.x0, dy = (wand === 'oben' ? 3 : 1) - b.y0;
+    var x1 = b.x1 + dx, y1 = b.y1 + dy, mx = Math.max(2, (b.x0 + dx + x1) / 2), my = Math.max(2, (b.y0 + dy + y1) / 2);
+    var out = {};
+    Object.keys(raum).forEach(function (k) { out[k] = raum[k]; });
+    out.tables = (raum.tables || []).map(function (t) { return Object.assign({}, t, { x: t.x + dx, y: t.y + dy }); });
+    out.board = wand === 'oben' ? { x: mx, y: 0.5 } : wand === 'unten' ? { x: mx, y: y1 + 2.5 } : wand === 'links' ? { x: 0.5, y: my } : { x: x1 + 2.5, y: my };
+    out.desk = wand === 'oben' ? { x: mx, y: 1.7 } : wand === 'unten' ? { x: mx, y: y1 + 1.3 } : wand === 'links' ? { x: 1.7, y: my } : { x: x1 + 1.3, y: my };
+    out.board.wand = wand;
+    if (raum.door) out.door = cleanDoor({ x: raum.door.x + dx, y: raum.door.y + dy, rot: raum.door.rot });
+    return out;
+  }
+
+  // Welche Wand liegt der von Hand gezogenen Tafel am nächsten? Gemessen am Rechteck um die Tische.
+  function nearestWall(board, tables) {
+    var b = box(tables), w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+    var dx = (board.x - (b.x0 + b.x1) / 2) / (w / 2), dy = (board.y - (b.y0 + b.y1) / 2) / (h / 2);
+    // Außerhalb zählt, wie weit die Tafel über den Rand hinausragt, innerhalb die nähere Kante.
+    var ax = Math.max(0, Math.abs(board.x - (b.x0 + b.x1) / 2) - w / 2), ay = Math.max(0, Math.abs(board.y - (b.y0 + b.y1) / 2) - h / 2);
+    if (ax || ay) return ay >= ax ? (dy < 0 ? 'oben' : 'unten') : (dx < 0 ? 'links' : 'rechts');
+    return Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'oben' : 'unten') : (dx < 0 ? 'links' : 'rechts');
+  }
+
+  // Wand einer Tafel aus 1.0: dieselbe Regel, nach der 1.0 sie beim Einrichten zeichnete.
+  function wallOf10(tables, board, desk, door) {
+    return board.y < (bounds(tables, { x: board.x, y: board.y }, desk, door).h + 1.5) / 2 ? 'oben' : 'unten';
   }
 
   function areNeighbors(a, b) {
@@ -947,16 +1315,18 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var dist = {};
     var by = board ? board.y : 0;
     var bx = board ? board.x : 0;
+    var quer = !!board && seitlich(board.wand); // Tafel an der Seitenwand: Reihen zählen von links oder rechts
+    var weg = function (s) { return quer ? Math.abs(s.x - bx) : Math.abs(s.y - by); };
     seats.forEach(function (s) {
-      dist[s.id] = Math.abs(s.y - by) + 0.05 * Math.abs(s.x - bx);
+      dist[s.id] = weg(s) + 0.05 * (quer ? Math.abs(s.y - by) : Math.abs(s.x - bx));
     });
-    var sorted = seats.map(function (s) { return Math.abs(s.y - by); }).sort(function (a, b) { return a - b; });
+    var sorted = seats.map(weg).sort(function (a, b) { return a - b; });
     var k = Math.max(1, Math.ceil(seats.length / 3));
     var limit = sorted.length ? sorted[Math.min(k, sorted.length) - 1] : 0;
     var backLimit = sorted.length ? sorted[Math.max(0, sorted.length - k)] : 0;
     var isFront = {}, isBack = {};
     seats.forEach(function (s) {
-      var d = Math.abs(s.y - by);
+      var d = weg(s);
       isFront[s.id] = d <= limit + 0.01;
       isBack[s.id] = d >= backLimit - 0.01;
     });
@@ -980,26 +1350,40 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   }
 
   var idCounter = 0;
-  function tid() { idCounter += 1; return 't' + Date.now().toString(36) + idCounter; }
+  var uhr = function () { return Date.now(); };
+  function tid() { idCounter += 1; return 't' + uhr().toString(36) + idCounter; }
+  // Für Abläufe, die auf allen Geräten dasselbe ergeben müssen (Gleichlauf-Test).
+  function setClock(fn) { uhr = fn; idCounter = 0; }
 
   // Einzeltische, die frei stehen (kein Platz direkt daneben). Nur dort sitzt jemand mit „Einzeltisch“ allein.
   function loneSingles(tables) {
     var seats = seatsOf(tables), busy = {};
     neighborPairs(seats).forEach(function (p) { busy[p[0]] = busy[p[1]] = true; });
-    return (tables || []).filter(function (t) { return t.n === 1 && !busy[t.id + ':0']; });
+    return (tables || []).filter(function (t) { return t.n === 1 && sides(t) === 1 && !busy[t.id + ':0']; });
   }
 
-  // k frei stehende Einzeltische mit Abstand hinter alle vorhandenen Tische stellen. -> neue Tischliste
-  function addLoneSingles(tables, k) {
+  // k frei stehende Einzeltische mit Abstand dazustellen, nie zwischen Klasse und Tafel:
+  // unter die vorhandenen Tische, bei Tafel links oder unten rechts daneben. -> neue Tischliste
+  function addLoneSingles(tables, k, board) {
     var out = (tables || []).slice();
     if (!(k > 0)) return out;
-    var maxX = 0, maxY = 2;
+    var maxX = 0, maxY = 2, minY = Infinity;
     out.forEach(function (t) {
-      maxX = Math.max(maxX, t.x + (horiz(t) ? t.n : 1));
-      maxY = Math.max(maxY, t.y + (horiz(t) ? 1 : t.n));
+      var g = size(t);
+      maxX = Math.max(maxX, t.x + g.w); maxY = Math.max(maxY, t.y + g.h); minY = Math.min(minY, t.y);
     });
+    var wand = board && board.wand, i;
+    if (out.length && (wand === 'links' || wand === 'unten')) {
+      var perCol = Math.max(3, Math.floor((maxY - minY - 1) / 2) + 1);
+      // Bei Tafel unten nicht tiefer als die Tische, sonst stünden sie neben der Tafel oder dahinter.
+      if (wand === 'unten') perCol = Math.max(1, Math.floor((maxY - minY - 1) / 2) + 1);
+      for (i = 0; i < k; i++)
+        out.push({ id: tid(), x: maxX + 1 + Math.floor(i / perCol) * 2, y: minY + (i % perCol) * 2, rot: 0, n: 1 });
+      return out;
+    }
     var perRow = Math.max(3, Math.floor((Math.max(maxX, 7) - 1) / 2) + 1);
-    for (var i = 0; i < k; i++)
+    if (wand === 'rechts') perRow = Math.max(1, Math.floor((maxX - 2) / 2) + 1); // nicht bis unter Pult und Tafel
+    for (i = 0; i < k; i++)
       out.push({ id: tid(), x: 1 + (i % perRow) * 2, y: maxY + 1 + Math.floor(i / perRow) * 2, rot: 0, n: 1 });
     return out;
   }
@@ -1061,7 +1445,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       for (var k = 0; k < count; k++) put(1 + (k % perRow) * 3, 3 + Math.floor(k / perRow) * 2, 0);
       width = perRow * 3 + 1;
     }
-    return { tables: tables, board: { x: width / 2, y: 0.5 }, desk: { x: width / 2, y: 1.7 } }; // Pult mittig vor der Tafel
+    return { tables: tables, board: { x: width / 2, y: 0.5, wand: 'oben' }, desk: { x: width / 2, y: 1.7 } }; // Pult mittig vor der Tafel
   }
 
   // Tür: nur zur Orientierung. Mittelpunkt x/y, Drehung in 90°-Schritten. Ungültig -> null.
@@ -1075,16 +1459,18 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   function bounds(tables, board, desk, door) {
     var maxX = 6, maxY = 4;
     (tables || []).forEach(function (t) {
-      maxX = Math.max(maxX, t.x + (horiz(t) ? t.n : 1));
-      maxY = Math.max(maxY, t.y + (horiz(t) ? 1 : t.n));
+      var g = size(t);
+      maxX = Math.max(maxX, t.x + g.w);
+      maxY = Math.max(maxY, t.y + g.h);
     });
-    if (board) { maxX = Math.max(maxX, board.x + 2); maxY = Math.max(maxY, board.y + 0.5); }
-    if (desk) { maxX = Math.max(maxX, desk.x + 1); maxY = Math.max(maxY, desk.y + 0.5); }
+    var quer = !!board && seitlich(board.wand);
+    if (board) { maxX = Math.max(maxX, board.x + (quer ? 0.5 : 2)); maxY = Math.max(maxY, board.y + (quer ? 2 : 0.5)); }
+    if (desk) { maxX = Math.max(maxX, desk.x + (quer ? 0.5 : 1)); maxY = Math.max(maxY, desk.y + (quer ? 1 : 0.5)); }
     if (door) { maxX = Math.max(maxX, door.x + DOOR); maxY = Math.max(maxY, door.y + DOOR); }
     return { w: maxX, h: maxY };
   }
 
-  // Vorhandene Tische umwandeln. size 1: jeder Zweiertisch wird an derselben Stelle zu zwei Einzeltischen.
+  // Vorhandene Tische umwandeln. size 1: jeder größere Tisch wird an derselben Stelle zu Einzeltischen.
   // size 2: je zwei Einzeltische, die gleich ausgerichtet direkt nebeneinander stehen, werden ein Zweiertisch;
   // übrige Einzeltische bleiben. Platzzuteilungen (assign: Platz-id -> Schüler) wandern mit.
   // -> {tables, assign}
@@ -1093,13 +1479,17 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var out = [], move = {};
     if (size === 1) {
       (tables || []).forEach(function (t) {
-        if (t.n !== 2) return out.push(t);
-        var b = { id: tid(), x: horiz(t) ? t.x + 1 : t.x, y: horiz(t) ? t.y : t.y + 1, rot: t.rot, n: 1 };
-        out.push({ id: t.id, x: t.x, y: t.y, rot: t.rot, n: 1 }, b);
-        move[t.id + ':1'] = b.id + ':0';
+        if (t.n * sides(t) === 1) return out.push(t);
+        seatsOf([t]).forEach(function (s, i) {
+          // Gruppentisch: Die Stühle bleiben auf ihrer Seite.
+          var rot = sides(t) === 1 ? t.rot : horiz(t) ? (i < t.n ? 180 : 0) : (i < t.n ? 90 : 270);
+          var e = { id: i ? tid() : t.id, x: s.x - 0.5, y: s.y - 0.5, rot: rot, n: 1 };
+          out.push(e);
+          if (i) move[s.id] = e.id + ':0';
+        });
       });
     } else {
-      var singles = (tables || []).filter(function (t) { return t.n === 1; })
+      var singles = (tables || []).filter(function (t) { return t.n === 1 && sides(t) === 1; })
         .sort(function (a, b) { return a.y - b.y || a.x - b.x; });
       var partner = {}, used = {};
       singles.forEach(function (a) {
@@ -1131,7 +1521,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return Math.max(0.2, Math.floor(avail / width * 1000) / 1000);
   }
 
-  SP.room = { fitZoom: fitZoom, loneSingles: loneSingles, addLoneSingles: addLoneSingles, horiz: horiz, cleanRot: cleanRot, convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid };
+  SP.room = { andocken: andocken, drehen: drehen, sides: sides, size: size, nextRot: nextRot, distance: distance, overlaps: overlaps, chairSides: chairSides, chairRects: chairRects, WAENDE: WAENDE, cleanWall: cleanWall, boardRect: boardRect, deskRect: deskRect, placeBoard: placeBoard, nearestWall: nearestWall, wallOf10: wallOf10, fitZoom: fitZoom, loneSingles: loneSingles, addLoneSingles: addLoneSingles, horiz: horiz, cleanRot: cleanRot, convertTables: convertTables, tableLinks: tableLinks, groupOf: groupOf, seatsOf: seatsOf, neighborPairs: neighborPairs, frontInfo: frontInfo, windowInfo: windowInfo, template: template, bounds: bounds, cleanDoor: cleanDoor, DOOR: DOOR, newId: tid, setClock: setClock };
   if (typeof module !== 'undefined') module.exports = SP.room;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1142,19 +1532,22 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   if (typeof require !== 'undefined' && !SP.i18n) require('./i18n.js');
   var T = function (k, v) { return SP.i18n.t(k, v); };
 
-  var W = { nicht: 1000, vorne: 100, hinten: 100, einzel: 80, zwischen: 200, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
+  // „weit auseinander“: so viele Platzbreiten sollen zwischen zwei Kindern mindestens liegen.
+  var WEIT = 4;
+  var W = { nicht: 1000, vorne: 100, hinten: 100, einzel: 80, zwischen: 200, weit: 100, fenster: 60, geschlecht: 30, gern: 10, wieder: 3, abstand: 0.1 };
 
   function pairKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
 
   // Vorberechnung, die sich nur mit Raum und Regeln ändert, nicht mit der Verteilung.
   function prepare(state) {
     var seats = SP.room.seatsOf(state.tables);
-    var byId = {};
+    var byId = {}, pos = {};
+    seats.forEach(function (s) { pos[s.id] = s; });
     // Für „Einzeltisch“: Platz an einem Tisch für eine Person? Welche Plätze grenzen direkt an?
     var single = {}, nbr = {}, singleCount = 0;
-    (state.tables || []).forEach(function (t) { if (t.n === 1) singleCount++; });
+    (state.tables || []).forEach(function (t) { if (t.n === 1 && t.sd !== 2) singleCount++; });
     seats.forEach(function (s) { nbr[s.id] = []; });
-    (state.tables || []).forEach(function (t) { if (t.n === 1) single[t.id + ':0'] = true; });
+    (state.tables || []).forEach(function (t) { if (t.n === 1 && t.sd !== 2) single[t.id + ':0'] = true; });
     var pairs = SP.room.neighborPairs(seats);
     pairs.forEach(function (p) { nbr[p[0]].push(p[1]); nbr[p[1]].push(p[0]); });
     (state.students || []).forEach(function (s) { byId[s.id] = s; });
@@ -1164,7 +1557,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       single: single, nbr: nbr, singleCount: singleCount,
       front: SP.room.frontInfo(seats, state.board),
       win: SP.room.windowInfo(seats, state.window),
-      byId: byId,
+      byId: byId, pos: pos,
       rules: state.pairs || {},
       genderRule: state.genderRule || 'egal',
       avoid: state.avoid || null,
@@ -1184,6 +1577,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       var sid = assign[seatId];
       if (sid != null && prep.byId[sid]) seatOf[sid] = seatId;
     });
+    // Bei allen Geschlechterregeln zählen nur m und w. d (divers) und x (keine Angabe) zählen nicht mit.
+    function mw(id) { var g = prep.byId[id].g; return g === 'm' || g === 'w' ? g : null; }
     function nm(id) { return names[id] || '?'; }
 
     var neighborSet = {};
@@ -1198,8 +1593,12 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
         if (withText) hints.push({ level: 'rot', text: T('{a} und {b} sollen nicht nebeneinander sitzen.', { a: nm(a), b: nm(b) }), seats: [p[0], p[1]] });
       }
       // Saßen schon in einem früheren Plan nebeneinander. Ausdrückliche Wünsche und Verbote gehen vor.
-      if (prep.avoid && prep.avoid[key] && !prep.rules[key]) { cost += W.wieder; wieder.push([a, b, p[0], p[1]]); }
-      var ga = prep.byId[a].g, gb = prep.byId[b].g;
+      // Eine Zahl sagt, wie oft; mehr als dreimal zählt nicht stärker.
+      if (prep.avoid && prep.avoid[key] && !prep.rules[key]) {
+        cost += typeof prep.avoid[key] === 'number' ? Math.min(W.wieder, prep.avoid[key]) : W.wieder;
+        wieder.push([a, b, p[0], p[1]]);
+      }
+      var ga = mw(a), gb = mw(b);
       if (prep.genderRule === 'gemischt' && ga && gb) {
         var bad = ga === gb;
         if (bad) {
@@ -1218,12 +1617,12 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var zwischen = {};
     if (prep.genderRule !== 'gemischt') {
       Object.keys(seatOf).forEach(function (sid) {
-        var g = prep.byId[sid].g;
+        var g = mw(sid);
         if (!g) return;
         var other = 0;
         prep.nbr[seatOf[sid]].forEach(function (o) {
           var b = assign[o];
-          if (b != null && prep.byId[b] && prep.byId[b].g && prep.byId[b].g !== g) other++;
+          if (b != null && prep.byId[b] && mw(b) && mw(b) !== g) other++;
         });
         if (other < 2) return;
         zwischen[sid] = true;
@@ -1242,7 +1641,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       prep.pairs.forEach(function (p) {
         var a = assign[p[0]], b = assign[p[1]];
         if (a == null || b == null || !prep.byId[a] || !prep.byId[b]) return;
-        var ga = prep.byId[a].g, gb = prep.byId[b].g;
+        var ga = mw(a), gb = mw(b);
         if (!ga || !gb) return;
         hasNbr[a] = hasNbr[b] = true;
         if (parent[a] == null) parent[a] = a;
@@ -1264,11 +1663,25 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       });
     }
 
-    var gernTotal = 0, gernOk = 0, nichtTotal = 0;
+    var gernTotal = 0, gernOk = 0, nichtTotal = 0, weitTotal = 0, weitOk = 0;
     Object.keys(prep.rules).forEach(function (key) {
       var ids = key.split('|');
       if (!prep.byId[ids[0]] || !prep.byId[ids[1]]) return;
       if (prep.rules[key] === 'nicht') { nichtTotal++; return; }
+      if (prep.rules[key] === 'weit') {
+        weitTotal++;
+        var pa = seatOf[ids[0]], pb = seatOf[ids[1]];
+        if (!pa || !pb) return; // wer keinen Platz hat, ist schon gemeldet
+        var d = SP.room.distance(prep.pos[pa], prep.pos[pb]);
+        if (d >= WEIT - 0.01) { weitOk++; return; }
+        cost += neighborSet[key] ? W.nicht : W.weit * (1 + (WEIT - d) / WEIT);
+        if (withText) hints.push({
+          level: neighborSet[key] ? 'rot' : 'orange',
+          text: neighborSet[key] ? T('{a} und {b} sollen weit auseinander sitzen, sitzen aber nebeneinander.', { a: nm(ids[0]), b: nm(ids[1]) }) : T('{a} und {b} sitzen nicht weit genug auseinander.', { a: nm(ids[0]), b: nm(ids[1]) }),
+          seats: [pa, pb]
+        });
+        return;
+      }
       if (prep.rules[key] !== 'gern') return;
       gernTotal++;
       if (neighborSet[key]) { gernOk++; return; }
@@ -1333,6 +1746,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       if (unseated.length) hints.unshift({ level: 'rot', text: T('{n} ohne Platz: {list}.', { n: unseated.length, list: unseated.map(nm).join(', ') }), seats: [] });
       if (prep.genderRule !== 'egal' && unknown) hints.push({ level: 'orange', text: T('{n} mit unbekanntem Geschlecht werden bei der Geschlechterregel nicht gewertet. Bitte in Schritt 1 nachtragen.', { n: unknown }), seats: [] });
       if (nichtTotal && !nichtBad) hints.push({ level: 'gruen', text: nichtTotal === 1 ? T('Die „nicht nebeneinander“-Regel ist eingehalten.') : T('Alle {n} „nicht nebeneinander“-Regeln eingehalten.', { n: nichtTotal }), seats: [] });
+      if (weitTotal && weitOk === weitTotal) hints.push({ level: 'gruen', text: weitTotal === 1 ? T('Wer weit auseinander sitzen soll, sitzt weit auseinander.') : T('Alle {n} Paare mit „weit auseinander“ sitzen weit auseinander.', { n: weitTotal }), seats: [] });
       if (vorneTotal && vorneOk === vorneTotal) hints.push({ level: 'gruen', text: vorneTotal === 1 ? T('Wer vorne sitzen soll, sitzt vorne.') : T('Alle {n} mit „vorne“ sitzen vorne.', { n: vorneTotal }), seats: [] });
       if (hintenTotal && hintenOk === hintenTotal) hints.push({ level: 'gruen', text: hintenTotal === 1 ? T('Wer hinten sitzen soll, sitzt hinten.') : T('Alle {n} mit „hinten“ sitzen hinten.', { n: hintenTotal }), seats: [] });
       if (einzelTotal > prep.singleCount) hints.push({ level: 'orange', text: T('{m} sollen an einen Einzeltisch, im Raum stehen aber nur {n}. Bitte in Schritt 3 Einzeltische aufstellen.', { m: einzelTotal, n: prep.singleCount }), seats: [] });
@@ -1357,7 +1771,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return { cost: cost, hints: hints };
   }
 
-  SP.rules = { evaluate: evaluate, prepare: prepare, pairKey: pairKey, W: W };
+  SP.rules = { evaluate: evaluate, prepare: prepare, pairKey: pairKey, W: W, WEIT: WEIT };
   if (typeof module !== 'undefined') module.exports = SP.rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1379,47 +1793,87 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     };
   }
 
-  // -> {ok: true, assign, cost, steps} oder {ok: false, missing: Anzahl fehlender Plätze}
-  function solve(state, opts) {
+  // Rechnen in Häppchen: start -> step, bis es true liefert -> results. So bleibt die Oberfläche bedienbar.
+  // state.pins {Schüler-id: true}: Diese Kinder bleiben auf ihrem Platz aus state.assign.
+  // -> {ok: true, …} oder {ok: false, missing: Anzahl fehlender Plätze}
+  function start(state, opts) {
     opts = opts || {};
     var prep = SP.rules.prepare(state);
-    var seats = prep.seats, students = prep.students;
-    if (students.length > seats.length) return { ok: false, missing: students.length - seats.length };
-    if (!students.length) return { ok: true, assign: {}, cost: 0, steps: 0 };
-    var rand = rng(opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9));
-    var runs = Math.min(opts.runs || MAX_RUNS, MAX_RUNS);
-    var maxSteps = Math.min(opts.steps || MAX_STEPS, MAX_STEPS);
-    var best = null, bestCost = Infinity, total = 0;
+    if (prep.students.length > prep.seats.length) return { ok: false, missing: prep.students.length - prep.seats.length };
+    var fest = {}, fix = {};
+    if (state.pins && state.assign) prep.seats.forEach(function (s) {
+      var id = state.assign[s.id];
+      if (id != null && state.pins[id] && prep.byId[id] && !fix[id]) { fest[s.id] = id; fix[id] = true; }
+    });
+    return {
+      ok: true, state: state, prep: prep, fest: fest,
+      frei: prep.seats.filter(function (s) { return fest[s.id] == null; }),
+      order: prep.students.map(function (s) { return s.id; }).filter(function (id) { return !fix[id]; }),
+      rand: rng(opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9)),
+      runs: prep.students.length ? Math.min(opts.runs || MAX_RUNS, MAX_RUNS) : 0,
+      maxSteps: Math.min(opts.steps || MAX_STEPS, MAX_STEPS),
+      run: 0, lauf: null, total: 0, fertig: []
+    };
+  }
 
-    for (var r = 0; r < runs; r++) {
-      // Zufälliger Start: Schüler mischen, auf die vordersten Plätze setzen.
-      var order = students.map(function (s) { return s.id; });
-      for (var i = order.length - 1; i > 0; i--) {
-        var j = Math.floor(rand() * (i + 1));
-        var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
-      }
-      var sorted = seats.slice().sort(function (a, b) { return prep.front.dist[a.id] - prep.front.dist[b.id]; });
-      var assign = {};
-      sorted.forEach(function (s, idx) { assign[s.id] = idx < order.length ? order[idx] : null; });
-      var cost = SP.rules.evaluate(state, assign, null, prep).cost;
-      var temp = 40;
-      for (var step = 0; step < maxSteps; step++) {
-        total++;
+  // Zufälliger Start: Schüler mischen, auf die vordersten freien Plätze setzen.
+  function neuerLauf(job) {
+    var order = job.order.slice(), rand = job.rand, prep = job.prep, assign = {};
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    job.frei.slice().sort(function (a, b) { return prep.front.dist[a.id] - prep.front.dist[b.id]; })
+      .forEach(function (s, idx) { assign[s.id] = idx < order.length ? order[idx] : null; });
+    Object.keys(job.fest).forEach(function (k) { assign[k] = job.fest[k]; });
+    var cost = SP.rules.evaluate(job.state, assign, null, prep).cost;
+    return { assign: assign, cost: cost, temp: 40, step: 0, best: Object.assign({}, assign), bestCost: cost };
+  }
+
+  // Höchstens n Tauschversuche. -> true, wenn alle Läufe fertig sind.
+  function step(job, n) {
+    var rand = job.rand, seats = job.frei, prep = job.prep;
+    while (n > 0 && job.run < job.runs) {
+      var l = job.lauf || (job.lauf = neuerLauf(job)), assign = l.assign;
+      var maxSteps = seats.length > 1 && job.order.length ? job.maxSteps : 0; // nichts zu tauschen
+      for (; n > 0 && l.step < maxSteps; l.step++, n--) {
+        job.total++;
         var a = seats[Math.floor(rand() * seats.length)].id;
         var b = seats[Math.floor(rand() * seats.length)].id;
         if (a === b || (assign[a] == null && assign[b] == null)) continue;
         var sa = assign[a]; assign[a] = assign[b]; assign[b] = sa;
-        var c = SP.rules.evaluate(state, assign, null, prep).cost;
-        if (c <= cost || rand() < Math.exp((cost - c) / temp)) cost = c;
+        var c = SP.rules.evaluate(job.state, assign, null, prep).cost;
+        if (c <= l.cost || rand() < Math.exp((l.cost - c) / l.temp)) l.cost = c;
         else { sa = assign[a]; assign[a] = assign[b]; assign[b] = sa; }
-        temp = Math.max(0.05, temp * 0.9993);
-        if (cost < bestCost) { bestCost = cost; best = Object.assign({}, assign); }
+        l.temp = Math.max(0.05, l.temp * 0.9993);
+        if (l.cost < l.bestCost) { l.bestCost = l.cost; l.best = Object.assign({}, assign); }
       }
+      if (l.step >= maxSteps) { job.fertig.push({ assign: l.best, cost: l.bestCost }); job.lauf = null; job.run++; }
     }
-    return { ok: true, assign: best, cost: bestCost, steps: total };
+    return job.run >= job.runs;
   }
 
-  SP.solver = { solve: solve, MAX_RUNS: MAX_RUNS, MAX_STEPS: MAX_STEPS };
+  function progress(job) { return job.runs ? (job.run + (job.lauf ? job.lauf.step / job.maxSteps : 0)) / job.runs : 1; }
+
+  // Das beste Ergebnis jedes Laufs, das günstigste zuerst, gleiche nur einmal.
+  function results(job) {
+    var seen = {};
+    return job.fertig.slice().sort(function (a, b) { return a.cost - b.cost; }).filter(function (r) {
+      var k = Object.keys(r.assign).filter(function (x) { return r.assign[x] != null; }).sort().map(function (x) { return x + '=' + r.assign[x]; }).join(',');
+      return seen[k] ? false : (seen[k] = true);
+    });
+  }
+
+  // Alles in einem Stück. -> {ok: true, assign, cost, steps} oder {ok: false, missing}
+  function solve(state, opts) {
+    var job = start(state, opts);
+    if (!job.ok) return job;
+    while (!step(job, 1e6)) { /* weiter; die Zahl der Schritte ist begrenzt */ }
+    var best = results(job)[0];
+    return { ok: true, assign: best ? best.assign : {}, cost: best ? best.cost : 0, steps: job.total };
+  }
+
+  SP.solver = { solve: solve, start: start, step: step, progress: progress, results: results, MAX_RUNS: MAX_RUNS, MAX_STEPS: MAX_STEPS };
   if (typeof module !== 'undefined') module.exports = SP.solver;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1429,14 +1883,26 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   if (typeof require !== 'undefined' && !SP.rules) require('./rules.js');
 
   var MAX = 30;
+  var RAND = 200; // größte Koordinate; kaputte Dateien sollen die Zeichnung nicht sprengen
   function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+
+  var MAX_TISCHE = 200;
+  function lage(v, d) { return Math.min(RAND, Math.max(0, num(v, d || 0))); }
+
+  function cleanBoard(raw) {
+    var b = { x: lage(raw && raw.x, 5), y: lage(raw && raw.y, 0.5) }, w = SP.room.cleanWall(raw && raw.wand);
+    if (w) b.wand = w; // fehlt bei Daten aus 1.0
+    return b;
+  }
 
   function cleanTables(raw) {
     var out = [], seen = {};
     (Array.isArray(raw) ? raw : []).forEach(function (t) {
-      if (!t || t.id == null || seen[t.id]) return;
+      if (!t || t.id == null || seen[t.id] || out.length >= MAX_TISCHE) return;
       seen[t.id] = true;
-      out.push({ id: String(t.id), x: Math.max(0, num(t.x, 0)), y: Math.max(0, num(t.y, 0)), rot: SP.room.cleanRot(t.rot), n: t.n === 1 ? 1 : 2 });
+      var c = { id: String(t.id), x: lage(t.x), y: lage(t.y), rot: SP.room.cleanRot(t.rot), n: [1, 2, 3, 4].indexOf(t.n) >= 0 ? t.n : 2 };
+      if (t.sd === 2 && (c.n === 2 || c.n === 3)) c.sd = 2; // Gruppentisch: zwei Seiten zu je 2 oder 3 Plätzen
+      out.push(c);
     });
     return out;
   }
@@ -1475,29 +1941,43 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return out;
   }
 
+  // Wie oft saßen zwei Kinder in diesen Plänen nebeneinander? -> {"idA|idB": Anzahl}.
+  // Pläne mit derselben vid sind Fassungen derselben Verteilung und zählen zusammen nur einmal.
+  function avoidCounts(plaene, ids) {
+    var out = {}, je = {}, ohne = 0;
+    (plaene || []).forEach(function (p) {
+      var g = p.vid != null ? 'v' + p.vid : 'o' + ohne++;
+      je[g] = je[g] || {};
+      Object.keys(neighborKeys(p.tables || [], p.assign || {}, ids)).forEach(function (k) { je[g][k] = true; });
+    });
+    Object.keys(je).forEach(function (g) { Object.keys(je[g]).forEach(function (k) { out[k] = (out[k] || 0) + 1; }); });
+    return out;
+  }
+
   function snapshot(state, name, id, datum) {
     var tables = cleanTables(state.tables);
     return {
       id: String(id), name: String(name || '').trim().slice(0, 40) || 'Plan', datum: String(datum || '').slice(0, 20),
       tables: tables,
-      board: { x: num(state.board && state.board.x, 5), y: num(state.board && state.board.y, 0.5) },
-      desk: { x: num(state.desk && state.desk.x, 5), y: num(state.desk && state.desk.y, 1.7) },
+      board: cleanBoard(state.board),
+      desk: { x: lage(state.desk && state.desk.x, 5), y: lage(state.desk && state.desk.y, 1.7) },
       window: ['links', 'rechts', 'oben', 'unten'].indexOf(state.window) >= 0 ? state.window : null,
       door: SP.room.cleanDoor(state.door),
       assign: cleanAssign(state.assign, tables, null)
     };
   }
 
+  // Zu viele Einträge: die neuesten bleiben (neue stehen hinten).
   function cleanSaved(raw, ids) {
     var out = [], seen = {};
     (Array.isArray(raw) ? raw : []).forEach(function (p) {
-      if (out.length >= MAX || !p || typeof p !== 'object' || p.id == null || seen[p.id] || !Array.isArray(p.tables)) return;
+      if (!p || typeof p !== 'object' || p.id == null || seen[p.id] || !Array.isArray(p.tables)) return;
       seen[p.id] = true;
       var s = snapshot(p, typeof p.name === 'string' ? p.name : '', p.id, typeof p.datum === 'string' ? p.datum : '');
       s.assign = cleanAssign(p.assign, s.tables, ids);
       out.push(s);
     });
-    return out;
+    return out.slice(-MAX);
   }
 
   // Räume ohne Verteilung. add ergänzt nur Räume, deren Name es noch nicht gibt.
@@ -1518,6 +1998,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var r = snapshot(room, room.name, 'r', '');
     return { app: 'sitzplan-raum', version: 1, room: { name: r.name, tables: r.tables, board: r.board, desk: r.desk, window: r.window, door: r.door } };
   }
+  // Datei aus den Apps ab 2.0? Die Web-Fassung kann sie nicht lesen und sagt das.
+  function isAppFile(raw) { return !!raw && ((raw.app === 'sitzplan' && raw.version >= 3) || (raw.app === 'sitzplan-raum' && raw.version >= 2)); }
   function isRoomFile(raw) { return !!(raw && raw.app === 'sitzplan-raum' && raw.room && typeof raw.room === 'object'); }
   // -> bereinigter Raum mit neuer id, oder null. Gleicher Name wie ein vorhandener: „(2)“, „(3)“ …
   function readRoomFile(raw, have, id) {
@@ -1530,7 +2012,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return r;
   }
 
-  SP.plans = { MAX: MAX, roomFile: roomFile, isRoomFile: isRoomFile, readRoomFile: readRoomFile, cleanRooms: cleanRooms, mergeRooms: mergeRooms, cleanTables: cleanTables, cleanAssign: cleanAssign, neighborKeys: neighborKeys, avoidFrom: avoidFrom, snapshot: snapshot, cleanSaved: cleanSaved };
+  SP.plans = { MAX: MAX, roomFile: roomFile, isRoomFile: isRoomFile, isAppFile: isAppFile, readRoomFile: readRoomFile, cleanRooms: cleanRooms, mergeRooms: mergeRooms, cleanTables: cleanTables, cleanAssign: cleanAssign, neighborKeys: neighborKeys, avoidFrom: avoidFrom, avoidCounts: avoidCounts, cleanBoard: cleanBoard, snapshot: snapshot, cleanSaved: cleanSaved };
   if (typeof module !== 'undefined') module.exports = SP.plans;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -1579,18 +2061,19 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return deriveKey(password, salt, iter).then(function (key) { return { key: key, salt: salt, iter: iter }; });
   }
 
-  function encryptWith(session, obj) {
+  // version: Fassung des Dateiformats (2: Web und 1.0, 3: Apps ab 2.0)
+  function encryptWith(session, obj, version) {
     if (!available()) return Promise.reject(new Error('nichtverfuegbar'));
     var iv = root.crypto.getRandomValues(new Uint8Array(12));
     var data = new TextEncoder().encode(JSON.stringify(obj));
     return subtle().encrypt({ name: 'AES-GCM', iv: iv }, session.key, data).then(function (buf) {
-      return { app: 'sitzplan', version: 2, enc: { alg: 'AES-GCM-256', kdf: 'PBKDF2-SHA256', iter: session.iter, salt: toB64(session.salt), iv: toB64(iv), data: toB64(new Uint8Array(buf)) } };
+      return { app: 'sitzplan', version: version || 2, enc: { alg: 'AES-GCM-256', kdf: 'PBKDF2-SHA256', iter: session.iter, salt: toB64(session.salt), iv: toB64(iv), data: toB64(new Uint8Array(buf)) } };
     });
   }
 
-  // obj -> Dateiinhalt {app, version: 2, enc: {...}} mit eigenem Salz
+  // obj -> Dateiinhalt {app, version, enc: {...}} mit eigenem Salz. opts: {version, iter}
   function encrypt(obj, password, opts) {
-    return makeSession(password, opts).then(function (s) { return encryptWith(s, obj); });
+    return makeSession(password, opts).then(function (s) { return encryptWith(s, obj, opts && opts.version); });
   }
 
   // Dateiinhalt -> {data, session}. Die Sitzung kann danach zum Weiterspeichern genutzt werden.
@@ -1634,7 +2117,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '<li>Namen ins Textfeld schreiben, einen pro Zeile. „Max Mustermann“ und „Mustermann, Max“ gehen beide, auch aus Excel eingefügt. Dann „Liste übernehmen“.</li>',
     '<li>Das Geschlecht wird aus dem Vornamen geschätzt. Ist es unsicher, steht ein Prozentwert dahinter, unbekannte Namen sind markiert. Ein Klick auf m oder w ändert es.</li>',
     '<li><b>Namen ändern oder löschen:</b> In der Tabelle rechts direkt in den Namen klicken und tippen; Enter oder Wegklicken übernimmt, Esc bricht ab. Das rote ✕ hinten löscht den Namen samt seinen Regeln und seinem Platz.</li>',
-    '<li>Ändert sich die Liste später, bleiben deine Änderungen und Regeln erhalten.</li>',
+    '<li>Ändert sich die Liste später, bleiben deine Änderungen und Regeln erhalten. Bei ähnlichen Namen fragt das Programm, ob es dieselbe Person ist.</li>',
     '<li><b>Namensliste importieren:</b> Der Knopf „Namensliste importieren“ nimmt eine Textdatei oder ein Foto. Was es ist, erkennt das Programm an der Dateiendung: .txt, .csv und .tsv gelten als Text, .jpg, .png, .heic und ähnliche als Foto.</li>',
     '<li><b>Textdatei:</b> wird sofort ins Textfeld gelesen. Format: ein Name pro Zeile, als „Max Mustermann“ oder „Mustermann, Max“. ',
     'Eine CSV aus Excel geht auch: Spalten getrennt durch Semikolon oder Tab, z. B. „Mustermann;Max“ oder „1;Mustermann;Max“. Nummern-Spalten, Anführungszeichen und eine Kopfzeile wie „Nachname;Vorname“ werden weggelassen, es zählen die ersten beiden Spalten mit Text. ',
@@ -1664,14 +2147,14 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'Man kann sie an Kollegen weitergeben, z. B. per E-Mail oder USB-Stick. Geöffnet werden sie in Schritt 3 mit „Raum öffnen“ oder oben mit „Öffnen“; der Raum erscheint dann in der Liste, „Laden“ übernimmt ihn ohne Rückfrage (mit „Rückgängig“ zurückholbar). Beim Laden wird die Verteilung geleert.</li></ul>',
 
     '<h3>4 · Vorschlag</h3><ul>',
-    '<li>„Verteilen“ erstellt einen Plan. „Neu verteilen“ erstellt einen anderen und setzt dabei möglichst niemanden wieder neben dieselben Nachbarn wie jetzt.</li>',
+    '<li>„Verteilen“ erstellt einen Plan. „Neu verteilen“ erstellt einen anderen und setzt dabei möglichst niemanden wieder neben dieselben Nachbarn wie jetzt. „↶ Rückgängig“ (oder Strg+Z bzw. Cmd+Z) holt den vorigen Plan zurück, auch nach dem Tauschen und Laden.</li>',
     '<li>Namen auf einen anderen Platz ziehen; ist der Platz besetzt, tauschen beide. Wer noch keinen Platz hat, steht unter „Ohne Platz“.</li>',
     '<li><b>Hinweise:</b> rot heißt eine „nicht nebeneinander“-Regel ist verletzt oder jemand hat keinen Platz; orange heißt ein Wunsch, vorne/hinten, Fenster oder die Geschlechterregel ist nicht erfüllt; grün heißt eingehalten. Die betroffenen Plätze sind im Raum umrandet.</li>',
     '<li>Rangfolge beim Verteilen: zuerst „nicht nebeneinander“, dann vorne und hinten, dann Fenster, dann Geschlechterregel, dann Wünsche, zuletzt das Vermeiden früherer Nachbarn. Ist nicht alles erfüllbar, entsteht trotzdem der bestmögliche Plan.</li>',
     '<li>Kurznamen: Haben mehrere denselben Vornamen, kommen so viele Buchstaben des Nachnamens dazu, bis sie unterscheidbar sind („Anna Bec.“, „Anna Ber.“).</li></ul>',
 
     '<h3>5 · Drucken</h3><ul>',
-    '<li>Klasse, Raum und Datum eintragen; sie stehen oben auf dem Blatt. Leere Felder werden als Linie zum Ausfüllen gedruckt.</li>',
+    '<li>Klasse, Raum und Datum eintragen; sie stehen oben auf dem Blatt. Klasse und Raum werden leer als Linie zum Ausfüllen gedruckt. Ohne eigene Angabe steht immer das Datum von heute da; ein neuer Plan trägt wieder das Datum von heute.</li>',
     '<li>„Sicht der Klasse“ (Tafel oben) oder „Sicht der Lehrkraft“ (Tafel unten, gespiegelt).</li>',
     '<li>Gedruckt wird A4 quer in Schwarz-Weiß. Im Druckfenster lässt sich auch „Als PDF speichern“ wählen.</li></ul>',
 
@@ -1711,7 +2194,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     '<li>Type names into the text box, one per line. “John Smith” and “Smith, John” both work, also pasted from Excel. Then click “Apply list”.</li>',
     '<li>The gender is guessed from the first name (based on a list of names common in Germany). If it is uncertain, a percentage is shown; unknown names are marked. Clicking m or f changes it.</li>',
     '<li><b>Edit or delete names:</b> click directly into a name in the table on the right and type; Enter or clicking elsewhere applies it, Esc cancels. The red ✕ at the end deletes the name together with its rules and seat.</li>',
-    '<li>If the list changes later, your changes and rules are kept.</li>',
+    '<li>If the list changes later, your changes and rules are kept. For similar names the app asks whether it is the same person.</li>',
     '<li><b>Import name list:</b> the button “Import name list” accepts a text file or a photo. The app tells them apart by the file extension: .txt, .csv and .tsv count as text, .jpg, .png, .heic and similar as photos.</li>',
     '<li><b>Text file:</b> is read straight into the text box. Format: one name per line, as “John Smith” or “Smith, John”. ',
     'A CSV from Excel works too: columns separated by semicolon or tab, e.g. “Smith;John” or “1;Smith;John”. Number columns, quotation marks and a header row such as “Last name;First name” are left out; the first two columns with text are used. ',
@@ -1741,14 +2224,14 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     'You can share them with colleagues, e.g. by e-mail or USB stick. They are opened in step 3 with “Open room” or at the top with “Open”; the room then appears in the list and “Load” applies it without asking (can be reverted with “Undo”). Loading clears the seating.</li></ul>',
 
     '<h3>4 · Seating</h3><ul>',
-    '<li>“Distribute” creates a plan. “Redistribute” creates a different one and tries not to seat anyone next to the same neighbours as now.</li>',
+    '<li>“Distribute” creates a plan. “Redistribute” creates a different one and tries not to seat anyone next to the same neighbours as now. “↶ Undo” (or Ctrl+Z / Cmd+Z) brings back the previous plan, also after swapping and loading.</li>',
     '<li>Drag names to another seat; if the seat is taken, both swap. Anyone without a seat is listed under “Without seat”.</li>',
     '<li><b>Notes:</b> red means a “not next to each other” rule is broken or someone has no seat; orange means a wish, front/back, window or the gender rule is not met; green means met. The seats concerned are outlined in the room.</li>',
     '<li>Priority when distributing: first “not next to each other”, then front and back, then window, then the gender rule, then wishes, and finally avoiding earlier neighbours. If not everything can be met, you still get the best possible plan.</li>',
     '<li>Short names: if several students share a first name, as many letters of the last name are added as needed to tell them apart (“Anna Bec.”, “Anna Ber.”).</li></ul>',
 
     '<h3>5 · Print</h3><ul>',
-    '<li>Enter class, room and date; they appear at the top of the sheet. Empty fields are printed as a line to fill in by hand.</li>',
+    '<li>Enter class, room and date; they appear at the top of the sheet. Class and room are printed as a line to fill in by hand if empty. Unless you enter your own date, today’s date is used; a new plan carries today’s date again.</li>',
     '<li>“Class view” (board at the top) or “Teacher’s view” (board at the bottom, mirrored).</li>',
     '<li>The plan is printed A4 landscape in black and white. In the print dialog you can also choose “Save as PDF”.</li></ul>',
 
@@ -1847,7 +2330,8 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   if (typeof module !== 'undefined') module.exports = SP.ocr;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-// Brücke zur iOS-App. Nur aktiv, wenn die Seite in der App läuft (window.webkit.messageHandlers.sitzplan).
+// Brücke zur iOS- oder Android-App. Nur aktiv, wenn die Seite in einer der Apps läuft
+// (iOS: window.webkit.messageHandlers.sitzplan, Android: window.sitzplanAndroid).
 // Im Browser ist available() false und alles bleibt wie bisher.
 (function (root) {
   var SP = (root.SP = root.SP || {});
@@ -1856,11 +2340,15 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
 
   function handler() {
     var w = root.webkit;
-    return (w && w.messageHandlers && w.messageHandlers.sitzplan) || null;
+    if (w && w.messageHandlers && w.messageHandlers.sitzplan) return w.messageHandlers.sitzplan;
+    // Android nimmt nur Text an, deshalb geht die Nachricht als JSON hinüber.
+    var a = root.sitzplanAndroid;
+    if (a && typeof a.postMessage === 'function') return { postMessage: function (m) { a.postMessage(JSON.stringify(m)); } };
+    return null;
   }
   function available() { return !!handler(); }
 
-  // Schickt eine Nachricht an Swift; die Antwort kommt über _reply(id, ergebnis).
+  // Schickt eine Nachricht an die App (Swift oder Kotlin); die Antwort kommt über _reply(id, ergebnis).
   function send(msg) {
     var h = handler();
     if (!h) return Promise.reject(new Error('Keine App'));
@@ -1910,10 +2398,85 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   if (typeof module !== 'undefined') module.exports = SP.native;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+// Texterkennung der Web-Fassung (Tesseract 5.1.1). Läuft ganz im Browser, das Foto geht nirgendwohin.
+// Alle Teile liegen in texterkennung/5.1.1/ auf unserer eigenen Seite, nichts kommt von fremden Servern.
+// Die Adresse ist immer die volle: So geht die Erkennung auch, wenn sitzplan.html allein weitergegeben
+// und lokal geöffnet wird. Jede Datei wird gegen ihre Prüfsumme geprüft, bevor etwas davon läuft.
+// Andere Fassung: neuer Ordner, neue Summen hier. Alte Ordner stehen lassen, gespeicherte Seiten brauchen sie.
+(function (root) {
+  var SP = (root.SP = root.SP || {});
+  var ORT = 'https://rene100575.github.io/sitzplan-simulator/texterkennung/5.1.1/'; // auch in der CSP, siehe build.js
+  var SUMMEN = {
+    'worker.min.js': 'sha256-rKEiljn8mQfYb5boJZVaK3xXFtF/O8Os1x+cerZhgfw=',
+    'tesseract-core-simd-lstm.wasm.js': 'sha256-ziDtqVM8vtHmwrQnb7rh4K3GG2dUtVEwhL5gF4e0V88=',
+    'tesseract-core-lstm.wasm.js': 'sha256-jwSqDMgee94z+A6S+gGnpmXwtIhNCYrPXenHEEoR36o=',
+    'deu.traineddata.gz': 'sha256-MGxCgNDL7Ub7/3J0hr1DuScwGBuugPVpQaCR82O98os=',
+    'eng.traineddata.gz': 'sha256-RbTLNGckrBd08cNvQvGCuIe82yjr5j5v/5CsQfP8/5E='
+  };
+  // Kleinstes Programm mit einem SIMD-Befehl. Ältere Geräte können das nicht und bekommen den einfachen Rechenkern.
+  var SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
+
+  // Der Browser verwirft die Antwort, wenn die Prüfsumme nicht stimmt.
+  function anfrage(name, cache) {
+    return root.fetch(ORT + name, { integrity: SUMMEN[name], mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: cache })
+      .then(function (r) {
+        if (!r.ok) throw new Error(name + ': ' + r.status);
+        return r.arrayBuffer();
+      });
+  }
+  // Was schon da ist, wird benutzt, dann geht es auch ohne Netz. Der Browser merkt sich aber auch Fehlseiten:
+  // Deshalb bei jedem Fehler genau einmal frisch holen.
+  function hole(name) {
+    return anfrage(name, 'force-cache').catch(function () { return anfrage(name, 'reload'); });
+  }
+
+  // Foto (Datei) und Sprache ('deu' oder 'eng') hinein, erkannter Text heraus. geladen() kommt, sobald alles da ist.
+  // Fehler kommen immer über das Promise, auch wenn dem Browser etwas fehlt (WebAssembly, arrayBuffer).
+  function lies(foto, sprache, geladen) {
+    return Promise.resolve().then(function () {
+      var kern = root.WebAssembly.validate(new Uint8Array(SIMD)) ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js';
+      return Promise.all([hole(kern), hole('worker.min.js'), hole(sprache + '.traineddata.gz'), foto.arrayBuffer()]);
+    }).then(function (t) {
+      if (geladen) geladen();
+      return rechne(t[0], t[1], sprache, new Uint8Array(t[2]), new Uint8Array(t[3]));
+    });
+  }
+
+  // Rechenkern und Worker stehen in einem Stück: Der Worker findet den Kern schon vor und lädt nichts nach.
+  // Wir sprechen direkt mit ihm. Tesseracts eigene Hülle nimmt in 5.1.1 keine mitgebrachten Sprachdaten an
+  // und meldet Fehler beim Einrichten nicht weiter.
+  function rechne(kern, worker, sprache, daten, bild) {
+    var fehlerMelden = 'self.addEventListener("unhandledrejection",function(e){setTimeout(function(){throw e.reason})});\n';
+    var adresse = URL.createObjectURL(new Blob([fehlerMelden, kern, '\n;\n', worker], { type: 'text/javascript' }));
+    var w;
+    return new Promise(function (resolve, reject) {
+      w = new Worker(adresse);
+      var warten = null;
+      w.onerror = function (e) { reject(new Error(e.message || 'Worker')); };
+      w.onmessage = function (e) {
+        var m = e.data;
+        if (m.status === 'reject') return reject(new Error(String(m.data)));
+        if (m.status === 'resolve' && warten) warten(m.data);
+      };
+      function auftrag(action, payload) {
+        return new Promise(function (fertig) { warten = fertig; w.postMessage({ workerId: 'w', jobId: action, action: action, payload: payload }); });
+      }
+      auftrag('load', { options: { lstmOnly: true } })
+        .then(function () { return auftrag('loadLanguage', { langs: [{ code: sprache, data: daten }], options: { cacheMethod: 'none', lstmOnly: true } }); })
+        .then(function () { return auftrag('initialize', { langs: sprache, oem: 1, config: {} }); })
+        .then(function () { return auftrag('recognize', { image: bild, options: {}, output: { text: true } }); })
+        .then(function (d) { resolve(d.text || ''); }, reject);
+    }).finally(function () { if (w) w.terminate(); URL.revokeObjectURL(adresse); });
+  }
+
+  SP.texterkennung = { lies: lies, ORT: ORT, SUMMEN: SUMMEN };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 // Oberfläche: fünf Schritte, Speichern, Drucken.
 (function () {
   var SP = window.SP;
   var T = function (k, v) { return SP.i18n.t(k, v); };
+  var DEFEKT_KEY = 'sitzplan.defekt.';
   var STORE_KEY = 'sitzplan.state';
   var ROOMS_KEY = 'sitzplan.rooms'; // gespeicherte Räume, unabhängig von der Klasse
   var CELL = 64;      // Kästchengröße am großen Bildschirm
@@ -1930,7 +2493,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return Math.max(mode === 'plan' ? 48 : 18, Math.min(CELL, c));
   }
   var STEPS = ['Namen', 'Regeln', 'Raum', 'Vorschlag', 'Drucken'];
-  var BEISPIEL = 'Anna Becker\nBen Krüger\nKim Sommer\nLeon Aydin\nMia Hoffmann\nNoah Petersen\nLuca Marino\nEmil Wagner\nLena Schulz\nTom Fischer\nSara Yilmaz\nPaul Weber\nIda Neumann\nJan Koch\nEmma Richter\nFelix Wolf\nLaura Klein\nMax Schröder\nSophie Braun\nJonas Zimmermann\nHannah Hartmann\nElias Lange\nLina Werner\nDavid Krause\nMarie Lehmann\nFinn Schmitt\nClara Meier\nMoritz König\nGreta Albrecht\nOskar Brandt\nElif Demir\nTheo Sandmann\nNele Vogt\nJulian Peters';
+  var BEISPIEL = SP.names.BEISPIEL.join('\n');
   var BEISPIEL_MAX = BEISPIEL.split('\n').length;
 
   // Browser-Speicher mit Ersatz, falls er gesperrt ist (z. B. privater Modus).
@@ -1939,9 +2502,9 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     try {
       var ls = window.localStorage;
       ls.setItem('sitzplan.test', '1'); ls.removeItem('sitzplan.test');
-      return { persistent: true, getItem: function (k) { return ls.getItem(k); }, setItem: function (k, v) { try { ls.setItem(k, v); } catch (e) { /* voll */ } }, removeItem: function (k) { ls.removeItem(k); } };
+      return { persistent: true, getItem: function (k) { return ls.getItem(k); }, setItem: function (k, v) { try { ls.setItem(k, v); } catch (e) { /* voll */ } }, removeItem: function (k) { ls.removeItem(k); }, keys: function () { return Object.keys(ls); } };
     } catch (e) {
-      return { persistent: false, getItem: function (k) { return k in mem ? mem[k] : null; }, setItem: function (k, v) { mem[k] = String(v); }, removeItem: function (k) { delete mem[k]; } };
+      return { persistent: false, getItem: function (k) { return k in mem ? mem[k] : null; }, setItem: function (k, v) { mem[k] = String(v); }, removeItem: function (k) { delete mem[k]; }, keys: function () { return Object.keys(mem); } };
     }
   })();
 
@@ -1961,9 +2524,16 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
   }
 
+  function datum() { return S.meta.datum || heute(); }
+  // Ein Datum wie „05.12.2026“ bis einschließlich heute?
+  function vergangen(v) {
+    var m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/.exec(v || '');
+    return !!m && new Date(+m[3], m[2] - 1, +m[1]) <= new Date();
+  }
+
   function leer() {
     return {
-      meta: { klasse: '', raum: '', datum: heute() },
+      meta: { klasse: '', raum: '', datum: '', eigen: false }, // datum leer: immer das von heute
       students: [], nextId: 1, genderRule: 'egal', pairs: {},
       tables: [], board: { x: 5, y: 0.5 }, desk: { x: 5, y: 1.7 }, window: null, door: null, tableSize: 2, layout: null,
       assign: {}, view: 'schueler', saved: []
@@ -1976,6 +2546,9 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var st = leer();
     var num = function (v, d) { return typeof v === 'number' && isFinite(v) ? v : d; };
     if (raw.meta) ['klasse', 'raum', 'datum'].forEach(function (k) { if (typeof raw.meta[k] === 'string') st.meta[k] = raw.meta[k].slice(0, 40); });
+    // Früher stand hier fest das Datum des ersten Öffnens. Ein solches Datum heißt jetzt „heute“, eigene Angaben bleiben.
+    st.meta.eigen = !!(raw.meta && raw.meta.eigen === true && st.meta.datum);
+    if (!st.meta.eigen && vergangen(st.meta.datum)) st.meta.datum = '';
     var ids = {};
     raw.students.forEach(function (s) {
       if (!s || typeof s.vorname !== 'string' || ids[s.id] || s.id == null) return;
@@ -2014,15 +2587,30 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   var locked = null;
 
   function load() {
-    var raw = null;
-    try { raw = JSON.parse(store.getItem(STORE_KEY)); } catch (e) { raw = null; }
-    try { R = SP.plans.cleanRooms(JSON.parse(store.getItem(ROOMS_KEY))); } catch (e) { R = []; }
+    var raw = null, text = store.getItem(STORE_KEY), raeume = store.getItem(ROOMS_KEY), lesbar = true;
+    try { raw = JSON.parse(text); } catch (e) { lesbar = false; }
+    try { R = SP.plans.cleanRooms(JSON.parse(raeume)); } catch (e) { R = []; if (raeume != null) beiseite(ROOMS_KEY, raeume); }
     // Reste der früheren KI-Funktion entfernen
     store.removeItem('sitzplan.ki.key'); store.removeItem('sitzplan.ki.quota');
     S = leer();
     if (SP.crypt.isEncrypted(raw)) { locked = raw; return; }
-    try { S = sanitize(raw); } catch (e) { S = leer(); }
+    try { S = sanitize(raw); } catch (e) { S = leer(); if (text != null && raw !== null || !lesbar) beiseite(STORE_KEY, text); }
     prune();
+  }
+
+  // Ein unlesbarer Stand wird beiseitegelegt, damit ihn das nächste Speichern nicht überschreibt.
+  function beiseite(key, text) {
+    var neu = DEFEKT_KEY + Date.now() + (key === ROOMS_KEY ? '.raeume' : '.klasse');
+    store.setItem(neu, text);
+    if (store.getItem(neu) !== text) { store.removeItem(key); store.setItem(neu, text); } // Speicher voll: erst Platz schaffen
+    if (store.getItem(neu) === text) store.removeItem(key); else store.setItem(key, text);
+  }
+  function defekte() { return store.keys().filter(function (k) { return k.indexOf(DEFEKT_KEY) === 0; }).sort(); }
+  function defektHtml() {
+    return defekte().map(function (k) {
+      return '<div class="card row defekt"><span class="grow warn">' + T(/raeume$/.test(k) ? 'Die gespeicherten Räume ließen sich nicht lesen. Sie wurden beiseitegelegt.' : 'Die gespeicherte Klasse ließ sich nicht lesen. Sie wurde beiseitegelegt.') + '</span>' +
+        '<button type="button" data-defekt-save="' + esc(k) + '">' + T('Als Datei sichern') + '</button><button type="button" data-defekt-del="' + esc(k) + '">' + T('Verwerfen') + '</button></div>';
+    }).join('');
   }
 
   function save() {
@@ -2079,7 +2667,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     toastTimer = setTimeout(function () { t.hidden = true; }, 3500);
   }
 
-  function changed() { prune(); trackRoom(); save(); render(); }
+  function changed() { if (ui.step === 2) planUndo = []; prune(); trackRoom(); save(); render(); }
 
   // ---------- Rückgängig im Raum-Schritt ----------
   // Jede Änderung am Raum (Vorlage, Tische, Tafel, Pult, Tür, Fenster) legt den Stand davor ab.
@@ -2104,6 +2692,23 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     S.tables = o.tables; S.board = o.board; S.desk = o.desk; S.door = o.door; S.window = o.window; S.assign = o.assign;
     S.tableSize = o.tableSize === 1 ? 1 : 2; S.layout = o.layout || null;
     lastRoom = JSON.parse(JSON.stringify(o));
+    avoid = null; ui.sel = null;
+    prune(); save(); render();
+    toast(T('Rückgängig gemacht.'));
+  }
+
+  // ---------- Rückgängig im Vorschlag ----------
+  // Verteilen, Tauschen und Laden legen den Stand davor ab. Eine Änderung am Raum beendet die Reihe.
+  var planUndo = [];
+  function merkePlan() {
+    planUndo.push(JSON.parse(JSON.stringify({ raum: roomState(), datum: S.meta.datum, eigen: S.meta.eigen })));
+    if (planUndo.length > 50) planUndo.shift();
+  }
+  function undoPlan() {
+    var o = planUndo.pop();
+    if (!o) return;
+    Object.keys(o.raum).forEach(function (k) { S[k] = o.raum[k]; });
+    S.meta.datum = o.datum; S.meta.eigen = o.eigen;
     avoid = null; ui.sel = null;
     prune(); save(); render();
     toast(T('Rückgängig gemacht.'));
@@ -2143,7 +2748,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     if ($('meta-raum') !== document.activeElement) $('meta-raum').value = S.meta.raum;
     var keepScroll = panel.querySelector('.matrix-wrap, .room-wrap');
     var sx = keepScroll ? keepScroll.scrollLeft : 0, sy = keepScroll ? keepScroll.scrollTop : 0;
-    panel.innerHTML = [stepNamen, stepRegeln, stepRaum, stepPlan, stepDruck][ui.step]();
+    panel.innerHTML = defektHtml() + [stepNamen, stepRegeln, stepRaum, stepPlan, stepDruck][ui.step]();
     var again = panel.querySelector('.matrix-wrap, .room-wrap');
     if (again) { again.scrollLeft = sx; again.scrollTop = sy; }
     $('print-sheet').innerHTML = sheetHtml();
@@ -2255,9 +2860,19 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   }
 
   function applyNames(text) {
-    var parsed = SP.names.parseNames(text);
+    var parsed = SP.names.zuordnen(S.students, text);
     if (parsed.length > 60) { toast(T('Höchstens 60 Namen.')); parsed = parsed.slice(0, 60); }
-    S.students = SP.names.mergeStudents(S.students, parsed, function () { return 's' + S.nextId++; });
+    var alt = S.students, neu = SP.names.mergeStudents(alt, parsed, function () { return 's' + S.nextId++; });
+    // Steht ein leicht geänderter Name in der Liste, gingen Regeln und Platz verloren: lieber nachfragen.
+    var weg = alt.filter(function (s) { return neu.indexOf(s) < 0 && hatEtwas(s); }), dazu = neu.filter(function (s) { return alt.indexOf(s) < 0; });
+    SP.names.similar(weg, dazu).forEach(function (p) {
+      var vorher = SP.names.fullName(p.alt), jetzt = SP.names.fullName(p.neu);
+      if (!confirm(T('„{neu}“ steht neu in der Liste, „{alt}“ fehlt. Ist das dieselbe Person? „OK“ behält Regeln, Platz und Geschlecht.', { neu: jetzt, alt: vorher }))) return;
+      var n = SP.names.trennen(p.alt, parsed[neu.indexOf(p.neu)]);
+      p.alt.vorname = n.vorname; p.alt.nachname = n.nachname;
+      neu[neu.indexOf(p.neu)] = p.alt;
+    });
+    S.students = neu;
     ui.draft = null;
     if (!S.tables.length && S.students.length) {
       var tpl = SP.room.template('reihen', S.students.length, S.tableSize, einzelZahl());
@@ -2266,6 +2881,13 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     }
     changed();
     toast(T('{n} Namen übernommen.', { n: S.students.length }));
+  }
+
+  // Geht mit diesem Namen etwas verloren, wenn er aus der Liste verschwindet?
+  function hatEtwas(s) {
+    return s.manual || s.vorne || s.hinten || s.fenster || s.keinFenster || s.einzel ||
+      Object.keys(S.pairs).some(function (k) { return k.split('|').indexOf(s.id) >= 0; }) ||
+      [S].concat(S.saved).some(function (p) { return Object.keys(p.assign).some(function (k) { return p.assign[k] === s.id; }); });
   }
 
   // Textdatei einlesen: erst UTF-8, bei kaputten Umlauten (alte Excel-CSV) noch einmal als Windows-1252.
@@ -2309,20 +2931,6 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     render();
   }
 
-  var tessLoading = null;
-  function loadTesseract() {
-    if (window.Tesseract) return Promise.resolve();
-    if (tessLoading) return tessLoading;
-    tessLoading = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-      s.onload = resolve;
-      s.onerror = function () { tessLoading = null; reject(new Error('laden')); };
-      document.head.appendChild(s);
-    });
-    return tessLoading;
-  }
-
   // In der iOS-App druckt AirPrint. html.native-print schaltet dieselbe Ansicht wie @media print ein.
   function printSheet() {
     if (!SP.native.available()) return window.print();
@@ -2351,12 +2959,9 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       return;
     }
     setStatus(T('Erkennung wird geladen …'));
-    loadTesseract().then(function () {
-      setStatus(T('Text wird erkannt …'));
-      return window.Tesseract.recognize(ui.photo, SP.i18n.lang === 'en' ? 'eng' : 'deu');
-    }).then(function (res) {
+    SP.texterkennung.lies(ui.photo, SP.i18n.lang === 'en' ? 'eng' : 'deu', function () { setStatus(T('Text wird erkannt …')); }).then(function (roh) {
       ocrBusy = false;
-      var text = SP.ocr.cleanOcrText(res && res.data ? res.data.text : '');
+      var text = SP.ocr.cleanOcrText(roh);
       if (!text) return setStatus(T('Es wurde kein Text erkannt. Bitte ein schärferes Foto versuchen oder die Namen eintippen.'), true);
       appendRecognized(text);
     }).catch(function () {
@@ -2613,7 +3218,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var f = SP.plans.roomFile(room);
     var parts = [];
     if (S.meta.klasse) parts.push(T('Klasse') + ' ' + S.meta.klasse);
-    parts.push(f.room.name, S.meta.datum || heute());
+    parts.push(f.room.name, datum());
     askPassword({
       title: T('Raum als Datei speichern'), ok: T('Speichern'), noPassword: true, fileName: cleanFileName(parts.join(' - ')),
       text: T('Die Datei enthält nur den Raum (Tische, Tafel, Pult, Tür, Fenster), keine Namen, und hat kein Passwort. Sie kann an Kollegen weitergegeben werden.'),
@@ -2699,20 +3304,22 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
   function ensureSingles(silent) {
     var fehlt = einzelZahl() - SP.room.loneSingles(S.tables).length;
     if (fehlt <= 0) return;
-    S.tables = SP.room.addLoneSingles(S.tables, fehlt);
+    S.tables = SP.room.addLoneSingles(S.tables, fehlt, S.board);
     if (!silent) toast(fehlt === 1 ? T('1 Einzeltisch für die Regel „Einzeltisch“ hinten im Raum ergänzt.') : T('{n} Einzeltische für die Regel „Einzeltisch“ hinten im Raum ergänzt.', { n: fehlt }));
   }
 
   function distribute(silent) {
+    if (!silent) merkePlan();
     ensureSingles(false);
     var neu = SP.plans.avoidFrom(S.saved, S.tables, S.assign, studIds());
     var st = mitAvoid();
     st.avoid = neu;
     var res = SP.solver.solve(st);
-    if (!res.ok) { if (!silent) toast(T('Es fehlen {n} Plätze. Bitte in Schritt 3 Tische ergänzen.', { n: res.missing })); return false; }
+    if (!res.ok) { if (!silent) planUndo.pop(); if (!silent) toast(T('Es fehlen {n} Plätze. Bitte in Schritt 3 Tische ergänzen.', { n: res.missing })); return false; }
     avoid = neu;
     S.assign = {};
     Object.keys(res.assign).forEach(function (k) { if (res.assign[k] != null) S.assign[k] = res.assign[k]; });
+    S.meta.datum = ''; S.meta.eigen = false; // Ein neuer Plan trägt wieder das Datum von heute.
     return true;
   }
 
@@ -2736,6 +3343,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       : '<p class="muted">' + T('Keine Regeln festgelegt.') + '</p>';
     return '<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">' + T('Vorschlag prüfen und ändern') + '</h2><span class="grow"></span>' +
       (nSeats < nStud ? '<span class="warn">' + T('Es fehlen {n} Plätze.', { n: nStud - nSeats }) + '</span>' : '') +
+      '<button type="button" id="btn-undo"' + (planUndo.length ? '' : ' disabled') + ' title="' + esc(T('Letzte Änderung am Vorschlag rückgängig machen (Strg+Z)')) + '">↶ ' + T('Rückgängig') + '</button>' +
       '<button type="button" class="primary" id="btn-solve">' + T(Object.keys(S.assign).length ? 'Neu verteilen' : 'Verteilen') + '</button></div>' +
       '<p class="muted">' + T('Namen auf einen anderen Platz ziehen. Ist der Platz besetzt, tauschen beide.') + '</p>' +
       '<div class="plan-cols"><div class="room-wrap">' + roomHtml('plan', (curCell = fitCell('plan')), false, marks, names) + '</div><div>' +
@@ -2763,6 +3371,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var p = findPlan(id);
     if (!p) return;
     if (Object.keys(S.assign).length && !confirm(T('Plan „{name}“ laden? Der Raum und die Verteilung von jetzt werden ersetzt.', { name: p.name }))) return;
+    merkePlan();
     var c = SP.plans.snapshot(p, p.name, p.id, p.datum); // Kopie, damit der gespeicherte Plan unverändert bleibt
     S.tables = c.tables; S.board = c.board; S.desk = c.desk; S.window = c.window; S.door = c.door; S.assign = c.assign;
     avoid = null; ui.sel = null;
@@ -2781,6 +3390,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var from = null;
     Object.keys(S.assign).forEach(function (k) { if (S.assign[k] === id) from = k; });
     if (targetSeat === from) return;
+    merkePlan();
     if (targetSeat == null) { if (from) delete S.assign[from]; return changed(); }
     var other = S.assign[targetSeat];
     S.assign[targetSeat] = id;
@@ -2796,7 +3406,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var mirror = S.view === 'lehrer';
     // Klasse und Raum stehen immer drauf; leer bleibt eine Linie zum Ausfüllen von Hand.
     var feld = function (label, v) { return '<span class="kv">' + label + ' ' + (v ? '<b>' + esc(v) + '</b>' : '<span class="blank"></span>') + '</span>'; };
-    var rechts = [S.meta.datum, T(mirror ? 'Sicht der Lehrkraft' : 'Sicht der Klasse')].filter(Boolean).join(' · ');
+    var rechts = [datum(), T(mirror ? 'Sicht der Lehrkraft' : 'Sicht der Klasse')].filter(Boolean).join(' · ');
     return '<div class="sheet"><div class="sheet-head"><span class="t">' + T('Sitzplan') + feld(T('Klasse'), S.meta.klasse) + feld(T('Raum'), S.meta.raum) + '</span><span>' + esc(rechts) + '</span></div>' +
       roomHtml('print', cell, mirror, null, names) + '</div>';
   }
@@ -2805,7 +3415,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     return '<div class="card"><div class="row" style="margin-bottom:12px"><h2 style="margin:0">' + T('Drucken') + '</h2><span class="grow"></span>' +
       '<label>' + T('Klasse') + ' <input id="druck-klasse" size="6" maxlength="40" value="' + esc(S.meta.klasse) + '"></label>' +
       '<label>' + T('Raum') + ' <input id="druck-raum" size="6" maxlength="40" value="' + esc(S.meta.raum) + '"></label>' +
-      '<label>' + T('Datum') + ' <input id="meta-datum" size="10" value="' + esc(S.meta.datum) + '"></label>' +
+      '<label>' + T('Datum') + ' <input id="meta-datum" size="10" value="' + esc(datum()) + '"></label>' +
       '<span class="seg"><button type="button" data-view="schueler" class="' + (S.view === 'schueler' ? 'on' : '') + '" aria-pressed="' + (S.view === 'schueler') + '">' + T('Sicht der Klasse') + '</button>' +
       '<button type="button" data-view="lehrer" class="' + (S.view === 'lehrer' ? 'on' : '') + '" aria-pressed="' + (S.view === 'lehrer') + '">' + T('Sicht der Lehrkraft') + '</button></span>' +
       '<button type="button" class="primary" id="btn-print">' + T('Drucken') + '</button></div>' +
@@ -2902,7 +3512,15 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
       return changed();
     }
     if (t.id === 'btn-rot' && ui.sel) return rotateTable(ui.sel);
-    if (t.id === 'btn-undo') return undoRoom();
+    if (t.id === 'btn-undo') return ui.step === 3 ? undoPlan() : undoRoom();
+    if ((el = t.closest('[data-defekt-save]'))) {
+      if (!confirm(T('Diese Datei lässt sich nicht verschlüsseln. Darin stehen Schülernamen, die jeder ohne Passwort lesen kann. Bitte nur an einem sicheren Ort ablegen.'))) return;
+      return browserSave(el.dataset.defektSave);
+    }
+    if ((el = t.closest('[data-defekt-del]'))) {
+      if (!confirm(T('Diesen unlesbaren Stand löschen? Das lässt sich nicht rückgängig machen.'))) return;
+      store.removeItem(el.dataset.defektDel); return render();
+    }
     if (t.id === 'btn-del' && ui.sel) {
       S.tables = S.tables.filter(function (x) { return x.id !== ui.sel; });
       ui.sel = null;
@@ -2939,7 +3557,11 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     }
     if (t.classList && t.classList.contains('name-edit')) return renameInTable(t);
     if (t.name === 'gender') { S.genderRule = t.value; return changed(); }
-    if (t.id === 'meta-datum') { S.meta.datum = t.value.slice(0, 40); return changed(); }
+    if (t.id === 'meta-datum') {
+      var dat = t.value.trim().slice(0, 40);
+      S.meta.eigen = !!dat && dat !== heute(); S.meta.datum = S.meta.eigen ? dat : '';
+      return changed();
+    }
   });
 
   // Klasse und Raum lassen sich auch in Schritt 5 eintragen; Kopfzeile und Vorschau gehen mit.
@@ -2981,16 +3603,16 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     if (!confirm(T('Alles löschen und neu beginnen? Die Klasse und alle gespeicherten Pläne gehen verloren, wenn sie nicht als Datei gespeichert sind. Gespeicherte Räume bleiben erhalten.'))) return;
     avoid = null;
     S = leer(); ui = { step: 0, sel: null, photo: null, status: '', statusErr: false, draft: null };
-    undoStack = []; lastRoom = null;
+    undoStack = []; lastRoom = null; planUndo = [];
     changed();
   });
 
   document.addEventListener('keydown', function (e) {
-    if (ui.step !== 2 || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
+    if ((ui.step !== 2 && ui.step !== 3) || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== 'z' && e.key !== 'Z')) return;
     var tg = e.target && e.target.tagName;
     if (tg === 'INPUT' || tg === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
     e.preventDefault();
-    undoRoom();
+    if (ui.step === 3) undoPlan(); else undoRoom();
   });
 
   // Feste Texte der Seite (Kopf, Fuß) in der gewählten Sprache.
@@ -3069,8 +3691,9 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     browserDownload(obj, name);
     return Promise.resolve(true);
   }
-  function browserDownload(obj, name) {
-    var blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  function browserSave(key) { browserDownload(null, 'Sitzplan ' + key.slice(9) + '.txt', store.getItem(key)); }
+  function browserDownload(obj, name, text) {
+    var blob = new Blob([text != null ? text : JSON.stringify(obj)], { type: text != null ? 'text/plain' : 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -3085,7 +3708,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     var parts = [];
     if (S.meta.klasse) parts.push(T('Klasse') + ' ' + S.meta.klasse);
     if (S.meta.raum) parts.push(T('Raum') + ' ' + S.meta.raum);
-    parts.push(S.meta.datum || heute());
+    parts.push(datum());
     return cleanFileName((parts.length === 1 ? T('Sitzplan') + ' ' : '') + parts.join(' - '));
   }
 
@@ -3094,6 +3717,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     e.target.value = '';
     if (!f) return;
     readJsonFile(f, function (raw) {
+      if (SP.plans.isAppFile(raw)) return toast(ausDerApp());
       if (!SP.plans.isRoomFile(raw)) return toast(T('Das ist keine Raum-Datei. Es wurde nichts geändert.'));
       importRoom(raw);
     });
@@ -3113,12 +3737,14 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     }).then(function (ok) { if (ok === true) toast(T('Verschlüsselt gespeichert.')); });
   });
 
+  function ausDerApp() { return T('Diese Datei stammt aus der App für iPhone, iPad oder Android und lässt sich nur dort öffnen. Es wurde nichts geändert.'); }
+
   function applyFile(content) {
     var next;
     try { next = sanitize(content.state); } catch (err) { return toast(T('Diese Datei ist kein gespeicherter Sitzplan. Es wurde nichts geändert.')); }
     if ((S.students.length || S.tables.length) && !confirm(T('Die jetzige Klasse samt allen gespeicherten Plänen durch die Datei ersetzen?'))) return;
     S = next; avoid = null; ui.draft = null; ui.sel = null;
-    undoStack = []; lastRoom = null;
+    undoStack = []; lastRoom = null; planUndo = [];
     R = SP.plans.mergeRooms(R, content.rooms); saveRooms();
     changed();
     toast(T('Sitzplan geladen.'));
@@ -3132,6 +3758,7 @@ html.native-print * { -webkit-print-color-adjust: exact; print-color-adjust: exa
     f.text().then(function (txt) {
       var raw;
       try { raw = JSON.parse(txt); } catch (err) { raw = null; }
+      if (SP.plans.isAppFile(raw)) return toast(ausDerApp());
       if (SP.plans.isRoomFile(raw)) return importRoom(raw);
       if (!raw || raw.app !== 'sitzplan') return toast(T('Diese Datei ist kein gespeicherter Sitzplan. Es wurde nichts geändert.'));
       if (!SP.crypt.isEncrypted(raw)) return applyFile(raw); // ältere, unverschlüsselte Datei
